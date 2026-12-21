@@ -1,0 +1,10 @@
+id = "05-fastapi-di"
+title = "Minimal API → FastAPI"
+act = "act1"
+kind = "port"
+xp = 120
+difficulty = 3
+module = "api"
+teaser = "AddSingleton, MapPost i Results.Created. FastAPI to najczęściej wymieniany framework w ofertach AI."
+requires = ["03-pydantic-dto"]
+skills = { fastapi = 3, pydantic = 1, pytest = 1, typing = 1 }

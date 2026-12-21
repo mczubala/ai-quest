@@ -1,0 +1,10 @@
+id = "04-async-whenall"
+title = "Task.WhenAll z limitem"
+act = "act1"
+kind = "port"
+xp = 110
+difficulty = 3
+module = "fetcher"
+teaser = "SemaphoreSlim, CancellationTokenSource i WhenAll. Agent RAG pobiera 200 dokumentów i nie może zabić API."
+requires = ["01-linq-orders"]
+skills = { asyncio = 3, typing = 1, python_idioms = 1 }

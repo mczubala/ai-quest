@@ -1,0 +1,266 @@
+"""Night game master: Claude improves the game in a git worktree; only changes that pass the gate get merged.
+
+Flow of `quest gm run`:
+  1. commit player wishes in gm/BACKLOG.md, refuse if other tracked files are dirty
+  2. git worktree on a fresh branch gm/<timestamp>
+  3. write gm/REPORT.md (player stats, deterministic) into the worktree
+  4. `claude -p` with gm/GM_PROMPT.md, edits limited to the worktree
+  5. gate: allowed paths only, new CHANGELOG entry, `quest selfcheck` and engine tests green
+  6. pass -> commit + fast-forward main; fail -> branch kept for inspection, reason logged
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+from . import state
+from .missions import ROOT, Mission, load_all
+from .state import Save
+
+WORKTREE = ROOT / ".gm-worktree"
+RUNS = state.STATE / "gm_runs.jsonl"
+LOCK = state.STATE / "gm.lock"
+ALLOWED = ("content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "README.md")
+GM_IDENTITY = ["-c", "user.name=Mistrz gry", "-c", "user.email=gm@ai-quest.local"]
+PLIST = Path.home() / "Library/LaunchAgents/com.aiquest.gm.plist"
+CLAUDE_TIMEOUT = 40 * 60
+
+
+class GateFailed(Exception):
+    pass
+
+
+def git(*args: str, cwd: Path = ROOT, check: bool = True) -> str:
+    out = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if check and out.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)}: {out.stderr.strip()}")
+    return out.stdout.strip()
+
+
+# ---------- report ----------
+
+def _events() -> list[dict]:
+    if not state.TELEMETRY.exists():
+        return []
+    return [json.loads(line) for line in state.TELEMETRY.read_text().splitlines() if line.strip()]
+
+
+def _feedback() -> list[dict]:
+    if not state.FEEDBACK.exists():
+        return []
+    return [json.loads(line) for line in state.FEEDBACK.read_text().splitlines() if line.strip()]
+
+
+def _minutes(events: list[dict], mission_id: str) -> int | None:
+    take = next((e["at"] for e in events if e["event"] == "take" and e.get("mission") == mission_id), None)
+    done = next((e["at"] for e in events if e["event"] == "complete" and e.get("mission") == mission_id), None)
+    if not (take and done):
+        return None
+    return round((datetime.fromisoformat(done) - datetime.fromisoformat(take)).total_seconds() / 60)
+
+
+def _status(m: Mission, save: Save) -> str:
+    if m.id in save.completed:
+        return "ukończona"
+    if m.id == save.active:
+        return "w toku"
+    if all(r in save.completed for r in m.requires):
+        return "dostępna"
+    return "zablokowana"
+
+
+def build_report() -> str:
+    save, missions, events, feedback = Save.load(), load_all(), _events(), _feedback()
+    lvl, title, *_ = state.level(save.xp)
+    since = date.today() - timedelta(days=14)
+    recent_days = sorted(d for d in save.play_days if date.fromisoformat(d) >= since)
+    waiting = [m for m in missions.values() if _status(m, save) == "dostępna"]
+
+    lines = [
+        f"# Raport dla mistrza gry ({datetime.now():%Y-%m-%d %H:%M})",
+        "",
+        "## Gracz",
+        f"- XP: {save.xp}, poziom {lvl} ({title})",
+        f"- Gotowość na oferty AI: {state.readiness(save, missions):.0%}",
+        f"- Dni gry w ostatnich 14 dniach: {len(recent_days)} ({', '.join(recent_days) or 'brak'})",
+        f"- Ostatnia aktywność: {events[-1]['at'] if events else 'nigdy'}",
+        f"- Zlecenia dostępne, ale niewzięte: {len(waiting)}",
+        "",
+        "## Misje",
+        "| id | status | podejścia | podpowiedzi | minuty | uruchomienia testów | ocena |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for m in missions.values():
+        runs = sum(1 for e in events if e["event"] == "test_run" and e.get("mission") == m.id)
+        rates = [f"{f['rating']}{': ' + f['comment'] if f.get('comment') else ''}"
+                 for f in feedback if f.get("mission") == m.id]
+        lines.append(f"| {m.id} | {_status(m, save)} | {save.attempts.get(m.id, 0)} | {save.hints.get(m.id, 0)} | "
+                     f"{_minutes(events, m.id) or '-'} | {runs} | {'; '.join(rates) or '-'} |")
+
+    points = state.skill_points(save, missions)
+    skills = sorted(state.load_skills(), key=lambda s: -s.weight * (1 - min(points.get(s.key, 0) / s.target, 1)))
+    lines += ["", "## Umiejętności (od największej luki ważonej ofertami)",
+              "| klucz | umiejętność | waga | punkty/cel |", "|---|---|---|---|"]
+    lines += [f"| {s.key} | {s.name} | {s.weight} | {points.get(s.key, 0)}/{s.target} |" for s in skills]
+
+    lines += ["", "## Ostatnie oceny i komentarze"]
+    lines += [f"- {f['at']} {f.get('mission')}: {f['rating']} {f.get('comment', '')}" for f in feedback[-10:]] or ["- brak"]
+
+    rejections = state.STATE / "gm_rejections.md"
+    if rejections.exists():
+        recent = rejections.read_text().split("\n## ")[-2:]
+        lines += ["", "## Twoje ostatnie odrzucone przebiegi (nie powtarzaj tych błędów)", *("## " + r.strip() for r in recent)]
+    return "\n".join(lines) + "\n"
+
+
+# ---------- run ----------
+
+def _prepare_main() -> None:
+    if git("status", "--porcelain", "--", "gm/BACKLOG.md"):
+        git(*GM_IDENTITY, "commit", "-m", "Życzenia gracza", "--", "gm/BACKLOG.md")
+    dirty = git("status", "--porcelain", "--untracked-files=no")
+    if dirty:
+        raise GateFailed(f"Niezacommitowane zmiany w grze, mistrz gry nie rusza:\n{dirty}")
+
+
+def _changed_paths(wt: Path) -> list[str]:
+    git("add", "-A", cwd=wt)
+    return git("diff", "--cached", "--name-only", "HEAD", cwd=wt).splitlines()
+
+
+def _gate(wt: Path, changelog_before: str) -> list[str]:
+    changed = _changed_paths(wt)
+    if not changed:
+        raise GateFailed("Mistrz gry nic nie zmienił.")
+    illegal = [p for p in changed if not p.startswith(ALLOWED)]
+    if illegal:
+        raise GateFailed(f"Zmiany poza dozwolonymi ścieżkami: {illegal}")
+    newest = next((l for l in (wt / "gm/CHANGELOG.md").read_text().splitlines() if l.startswith("## ")), "")
+    if newest == changelog_before:
+        raise GateFailed("Brak nowego wpisu w gm/CHANGELOG.md.")
+    uv = shutil.which("uv") or "uv"
+    for cmd in ([uv, "sync", "-q"], [uv, "run", "quest", "selfcheck"], [uv, "run", "pytest", "tests", "-q"]):
+        out = subprocess.run(cmd, cwd=wt, capture_output=True, text=True, timeout=900)
+        if out.returncode != 0:
+            raise GateFailed(f"{' '.join(cmd[1:])} nie przeszło:\n{(out.stdout + out.stderr)[-3000:]}")
+    return changed
+
+
+def _cleanup_worktree() -> None:
+    if WORKTREE.exists():
+        git("worktree", "remove", "--force", str(WORKTREE), check=False)
+        shutil.rmtree(WORKTREE, ignore_errors=True)
+    git("worktree", "prune", check=False)
+
+
+def _log_run(**entry) -> None:
+    state.STATE.mkdir(exist_ok=True)
+    with RUNS.open("a") as f:
+        f.write(json.dumps({"at": datetime.now().isoformat(timespec="seconds"), **entry}, ensure_ascii=False) + "\n")
+
+
+def run() -> int:
+    state.STATE.mkdir(exist_ok=True)
+    if LOCK.exists():
+        print("Mistrz gry już pracuje (state/gm.lock).")
+        return 1
+    LOCK.write_text(str(os.getpid()))
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    branch = f"gm/{stamp}"
+    transcript = state.STATE / "gm_logs" / f"{stamp}.md"
+    transcript.parent.mkdir(exist_ok=True)
+    try:
+        _prepare_main()
+        _cleanup_worktree()
+        git("worktree", "add", "-b", branch, str(WORKTREE), "HEAD")
+        (WORKTREE / "gm/REPORT.md").write_text(build_report())
+        changelog_before = next(l for l in (WORKTREE / "gm/CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
+
+        print(f"🎲 Mistrz gry pracuje na gałęzi {branch}... (log: {transcript.relative_to(ROOT)})")
+        prompt = (ROOT / "gm/GM_PROMPT.md").read_text()
+        out = subprocess.run(
+            ["claude", "-p", prompt, "--permission-mode", "acceptEdits",
+             "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(uv run:*),Bash(uv sync:*),Bash(uv add:*),Bash(ls:*)",
+             "--disallowedTools", "WebFetch,WebSearch"],
+            cwd=WORKTREE, capture_output=True, text=True, timeout=CLAUDE_TIMEOUT,
+        )
+        transcript.write_text(out.stdout + "\n\n--- stderr ---\n" + out.stderr)
+        if out.returncode != 0:
+            raise GateFailed(f"claude -p zakończył się kodem {out.returncode}: {out.stderr[-500:]}")
+
+        changed = _gate(WORKTREE, changelog_before)
+        git(*GM_IDENTITY, "commit", "-q", "-m", f"Mistrz gry {stamp}", cwd=WORKTREE)
+        git("merge", "--ff-only", branch)
+        subprocess.run([shutil.which("uv") or "uv", "sync", "-q"], cwd=ROOT)
+        _cleanup_worktree()
+        git("branch", "-d", branch)
+        _log_run(result="merged", branch=branch, changed=changed)
+        print(f"✅ Przyjęte: {len(changed)} plików. Zobacz patch notes: quest")
+        return 0
+    except (GateFailed, RuntimeError, subprocess.TimeoutExpired) as exc:
+        if WORKTREE.exists() and git("status", "--porcelain", cwd=WORKTREE, check=False):
+            git("add", "-A", cwd=WORKTREE, check=False)
+            git(*GM_IDENTITY, "commit", "-q", "-m", f"Odrzucone: {stamp}", cwd=WORKTREE, check=False)
+        _cleanup_worktree()
+        _log_run(result="rejected", branch=branch, reason=str(exc)[:4000])
+        _append_rejection(stamp, branch, str(exc))
+        print(f"❌ Odrzucone: {exc}")
+        return 1
+    finally:
+        LOCK.unlink(missing_ok=True)
+
+
+def _append_rejection(stamp: str, branch: str, reason: str) -> None:
+    """Rejections go to state/ (untracked) so main stays clean; the next run's prompt reads them."""
+    with (state.STATE / "gm_rejections.md").open("a") as f:
+        f.write(f"\n## {stamp} (gałąź {branch})\n{reason[:3000]}\n")
+
+
+# ---------- schedule (macOS launchd) ----------
+
+def install(hour: int) -> None:
+    uv = shutil.which("uv") or "/opt/homebrew/bin/uv"
+    path = os.pathsep.join([str(Path(uv).parent), str(Path(shutil.which("claude") or "/opt/homebrew/bin/claude").parent),
+                            "/usr/local/bin", "/usr/bin", "/bin"])
+    PLIST.parent.mkdir(parents=True, exist_ok=True)
+    PLIST.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.aiquest.gm</string>
+  <key>ProgramArguments</key><array>
+    <string>{uv}</string><string>run</string><string>--project</string><string>{ROOT}</string>
+    <string>quest</string><string>gm</string><string>run</string>
+  </array>
+  <key>WorkingDirectory</key><string>{ROOT}</string>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>{path}</string></dict>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>{hour}</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>{state.STATE / 'gm_launchd.log'}</string>
+  <key>StandardErrorPath</key><string>{state.STATE / 'gm_launchd.log'}</string>
+</dict></plist>
+""")
+    state.STATE.mkdir(exist_ok=True)
+    domain = f"gui/{os.getuid()}"
+    subprocess.run(["launchctl", "bootout", domain, str(PLIST)], capture_output=True)
+    subprocess.run(["launchctl", "bootstrap", domain, str(PLIST)], check=True)
+    print(f"⏰ Mistrz gry przyjdzie codziennie o {hour}:00 (jeśli Mac śpi, po wybudzeniu). Plik: {PLIST}")
+
+
+def uninstall() -> None:
+    subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}", str(PLIST)], capture_output=True)
+    PLIST.unlink(missing_ok=True)
+    print("Harmonogram mistrza gry usunięty.")
+
+
+def main(args) -> None:
+    if args.action == "report":
+        print(build_report())
+    elif args.action == "run":
+        sys.exit(run())
+    elif args.action == "install":
+        install(args.hour)
+    elif args.action == "uninstall":
+        uninstall()

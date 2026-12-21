@@ -1,0 +1,10 @@
+id = "03-pydantic-dto"
+title = "DTO, które same się walidują"
+act = "act1"
+kind = "port"
+xp = 90
+difficulty = 2
+module = "dto"
+teaser = "DataAnnotations i System.Text.Json. W Pythonie robi to Pydantic v2, z którego korzysta każde SDK do LLM."
+requires = ["02-money-records"]
+skills = { pydantic = 3, typing = 1 }

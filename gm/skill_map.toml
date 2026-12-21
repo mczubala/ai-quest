@@ -1,0 +1,83 @@
+# Umiejętności z analizy ofert (JustJoinIT / NoFluffJobs).
+# weight: jak często i jak mocno oferty tego wymagają (1-5). target: punkty z misji do opanowania.
+# Mistrz gry może dopisywać tu nowe umiejętności, gdy zmieni się rynek.
+
+[python_idioms]
+name = "Python idiomatyczny (comprehensions, itertools, dataclasses)"
+weight = 5
+target = 6
+
+[typing]
+name = "Type hints, pyright, Protocol"
+weight = 4
+target = 5
+
+[pydantic]
+name = "Pydantic v2"
+weight = 4
+target = 4
+
+[asyncio]
+name = "asyncio i httpx"
+weight = 4
+target = 5
+
+[fastapi]
+name = "FastAPI (DI, middleware, background tasks)"
+weight = 5
+target = 5
+
+[pytest]
+name = "pytest (fixtures, mocki, async)"
+weight = 3
+target = 5
+
+[sqlalchemy]
+name = "SQLAlchemy 2.0 + Alembic"
+weight = 2
+target = 4
+
+[evals]
+name = "Ewaluacja LLM (metryki, LLM-as-judge, regresja promptów)"
+weight = 5
+target = 8
+
+[observability]
+name = "Observability LLM (Langfuse, tracing, koszty)"
+weight = 3
+target = 4
+
+[agents]
+name = "Agenci (pętla agenta, LangGraph, Agent SDK)"
+weight = 5
+target = 8
+
+[mcp_python]
+name = "MCP w Pythonie (FastMCP)"
+weight = 2
+target = 3
+
+[cloud_ai]
+name = "Bedrock / Snowflake Cortex / Azure OpenAI"
+weight = 4
+target = 6
+
+[k8s_iac]
+name = "Kubernetes i Terraform"
+weight = 3
+target = 5
+
+[ai_security]
+name = "Bezpieczeństwo AI (prompt injection, guardrails, PII)"
+weight = 3
+target = 5
+
+[prototype_ui]
+name = "Streamlit / Gradio"
+weight = 1
+target = 2
+
+[ml]
+name = "PyTorch, Hugging Face, fine-tuning"
+weight = 2
+target = 6

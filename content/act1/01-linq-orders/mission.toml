@@ -1,0 +1,9 @@
+id = "01-linq-orders"
+title = "Raport zamówień bez LINQ"
+act = "act1"
+kind = "port"
+xp = 60
+difficulty = 1
+module = "orders"
+teaser = "Klient ma raport w LINQ. W Pythonie LINQ nie ma, ale jest coś lepszego."
+skills = { python_idioms = 2, typing = 1 }

@@ -1,0 +1,10 @@
+id = "02-money-records"
+title = "Pieniądze, które się nie zmieniają"
+act = "act1"
+kind = "port"
+xp = 80
+difficulty = 2
+module = "money"
+teaser = "Recordy, `with`, przeciążone operatory i właściwości wyliczane. Wszystko to ma swój odpowiednik w Pythonie."
+requires = ["01-linq-orders"]
+skills = { python_idioms = 2, typing = 2 }
