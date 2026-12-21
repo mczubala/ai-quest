@@ -1,0 +1,20 @@
+title = "Tylko grube ryby"
+goal = "Szef chce widzieć tylko faktury powyżej 1000 zł."
+fail_tip = "Szef dostał wszystko. Dopisz przed ostatnim nawiasem: if doc[\"amount\"] > 1000"
+hint = "return [doc for doc in docs if doc[\"amount\"] > 1000]"
+learned = "list comprehension"
+lesson = "To pętla for zapisana w jednej linii. Bierze rzeczy z listy i robi z nich nową listę. if na końcu wybiera, które zostają."
+example = '''
+liczby = [1, 5, 9]
+
+[x for x in liczby]           # [1, 5, 9]
+[x for x in liczby if x > 4]  # [5, 9]'''
+csharp = '''
+docs.Where(d => d.Amount > 1000).ToList();'''
+
+[bins]
+boss = "Biurko szefa"
+standard = "Zwykły obieg"
+
+[skills]
+python_idioms = 2

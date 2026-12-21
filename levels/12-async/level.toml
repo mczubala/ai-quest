@@ -1,0 +1,20 @@
+title = "Korek na taśmie"
+goal = "Zeskanuj 8 dokumentów w 2 sekundy. Teraz trwa to 8."
+fail_tip = "Maszyna czeka na każdy skan osobno. Usuń pętlę i resztę, a w zamian wpisz linię z podpowiedzi."
+hint = "return await asyncio.gather(*[scan(doc) for doc in docs])"
+learned = "async i asyncio.gather"
+lesson = "await znaczy: poczekaj na wynik. gather uruchamia wiele rzeczy naraz i czeka na wszystkie. Gwiazdka rozpakowuje listę na osobne argumenty."
+example = '''
+a = await kawa()     # najpierw kawa
+b = await tost()     # potem tost
+
+# oba naraz:
+a, b = await asyncio.gather(kawa(), tost())'''
+csharp = '''
+await Task.WhenAll(docs.Select(Scan));'''
+
+[bins]
+done = "Zeskanowane"
+
+[skills]
+asyncio = 3

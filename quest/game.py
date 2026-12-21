@@ -1,0 +1,155 @@
+"""Factory progress and economy: stars, coins, machines that keep earning, and the shop."""
+
+import json
+import time
+from dataclasses import asdict, dataclass, field
+from datetime import date
+
+from . import state
+from .levels import Level, code_lines, load_levels, run_level
+
+SAVE = state.STATE / "game.json"
+COINS_PER_STAR = 100
+COINS_PER_STAR_HOUR = 12
+OFFLINE_CAP_HOURS = 8
+SHOP_BONUS = 0.25
+SHOP = {"cat": ("Kot", 150), "plant": ("Monstera", 400), "coffee": ("Ekspres", 800),
+        "neon": ("Neon", 1500), "robot": ("Robot", 3000), "rocket": ("Rakieta", 6000)}
+
+
+class Refused(Exception):
+    """The player asked for something the rules do not allow."""
+
+
+@dataclass
+class LevelSave:
+    code: str = ""
+    runs: int = 0
+    stars: int = 0
+    peeked: bool = False
+
+
+@dataclass
+class Game:
+    coins: float = 0
+    levels: dict[str, LevelSave] = field(default_factory=dict)
+    shop: list[str] = field(default_factory=list)
+    play_days: list[str] = field(default_factory=list)
+    paid_until: float = field(default_factory=time.time)
+
+    @classmethod
+    def load(cls) -> "Game":
+        if not SAVE.exists():
+            return cls()
+        raw = json.loads(SAVE.read_text())
+        raw["levels"] = {k: LevelSave(**v) for k, v in raw["levels"].items()}
+        return cls(**raw)
+
+    def store(self) -> None:
+        SAVE.parent.mkdir(exist_ok=True)
+        tmp = SAVE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(asdict(self), indent=2, ensure_ascii=False))
+        tmp.replace(SAVE)
+
+    @property
+    def per_hour(self) -> float:
+        stars = sum(s.stars for s in self.levels.values())
+        return stars * COINS_PER_STAR_HOUR * (1 + SHOP_BONUS * len(self.shop))
+
+    def collect(self) -> float:
+        """Pay out what the machines earned since the last visit, at most OFFLINE_CAP_HOURS."""
+        now = time.time()
+        hours = min(max(now - self.paid_until, 0) / 3600, OFFLINE_CAP_HOURS)
+        earned = hours * self.per_hour
+        self.coins += earned
+        self.paid_until = now
+        return earned
+
+    def unlocked(self, levels: dict[str, Level]) -> list[str]:
+        """Finished levels plus the first unfinished one."""
+        ids = list(levels)
+        first_open = next((i for i, k in enumerate(ids) if not self.levels.get(k, LevelSave()).stars), len(ids))
+        return ids[:first_open + 1] + [k for k in ids[first_open + 1:] if self.levels.get(k, LevelSave()).stars]
+
+
+def _open_level(game: Game, levels: dict[str, Level], level_id: str) -> tuple[Level, LevelSave]:
+    if level_id not in game.unlocked(levels):
+        raise Refused("Ta maszyna jest jeszcze zamknięta.")
+    return levels[level_id], game.levels.setdefault(level_id, LevelSave())
+
+
+def view() -> dict:
+    game, levels = Game.load(), load_levels()
+    earned = game.collect()
+    game.store()
+    unlocked = game.unlocked(levels)
+    return {
+        "coins": int(game.coins), "per_hour": round(game.per_hour), "earned": int(earned),
+        "shop": [{"id": k, "name": n, "price": p, "owned": k in game.shop} for k, (n, p) in SHOP.items()],
+        "levels": [_level_view(lv, game.levels.get(lv.id, LevelSave()), lv.id in unlocked) for lv in levels.values()],
+    }
+
+
+def _level_view(lv: Level, saved: LevelSave, is_open: bool) -> dict:
+    base = {"id": lv.id, "title": lv.title, "learned": lv.learned, "stars": saved.stars, "open": is_open}
+    if not is_open:
+        return base
+    return base | {"goal": lv.goal, "fail_tip": lv.fail_tip, "hint": lv.hint, "lesson": lv.lesson, "example": lv.example,
+                   "csharp": lv.csharp,
+                   "bins": lv.bins, "starter": lv.code, "code": saved.code or lv.code, "runs": saved.runs, "par": lv.par}
+
+
+def preview(level_id: str) -> dict:
+    """Documents waiting on the belt, without spoiling where they go."""
+    level, _ = _open_level(Game.load(), load_levels(), level_id)
+    return {"events": [{"label": e["label"], "kind": e["kind"]} for e in run_level(level, level.solution)["events"]]}
+
+
+def play(level_id: str, code: str) -> dict:
+    game, levels = Game.load(), load_levels()
+    level, _ = _open_level(game, levels, level_id)
+    report = run_level(level, code)
+
+    game.collect()
+    saved = game.levels[level_id]
+    saved.code, saved.runs = code, saved.runs + 1
+    if (today := date.today().isoformat()) not in game.play_days:
+        game.play_days.append(today)
+    report["stars"] = [report["passed"], report["passed"] and not saved.peeked, report["passed"] and code_lines(code) <= level.par]
+    report["first_win"] = report["passed"] and not saved.stars
+    gained = max(sum(report["stars"]) - saved.stars, 0)
+    saved.stars += gained
+    game.coins += gained * COINS_PER_STAR
+    report["coins"] = gained * COINS_PER_STAR
+    game.store()
+    state.log("level_run", level=level_id, passed=report["passed"], run=saved.runs, stars=saved.stars)
+    return report
+
+
+def peek(level_id: str) -> dict:
+    game, levels = Game.load(), load_levels()
+    level, saved = _open_level(game, levels, level_id)
+    saved.peeked = True
+    game.store()
+    state.log("level_peek", level=level_id)
+    return {"solution": level.solution}
+
+
+def buy(item: str) -> dict:
+    game = Game.load()
+    game.collect()
+    if item not in SHOP or item in game.shop:
+        raise Refused("Tego nie da się kupić.")
+    if game.coins < SHOP[item][1]:
+        raise Refused("Za mało monet.")
+    game.coins -= SHOP[item][1]
+    game.shop.append(item)
+    game.store()
+    return {}
+
+
+def rate(level_id: str, rating: str) -> dict:
+    if level_id not in load_levels() or rating not in ("fire", "meh", "boring"):
+        raise Refused("Nieznana ocena.")
+    state.append_feedback({"at": date.today().isoformat(), "mission": level_id, "rating": rating, "comment": ""})
+    return {}

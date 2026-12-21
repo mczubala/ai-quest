@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="quest-token" content="{{TOKEN}}">
+<title>Fabryka Pythona</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏭</text></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Fabryka Pythona</h1>
+  <nav id="line" aria-label="Maszyny"></nav>
+  <div class="money">
+    <button id="shop-open" class="coins"><span class="coin"></span><b id="coins">0</b><small id="rate"></small></button>
+    <button id="sound" class="round" aria-label="Dźwięk">♪</button>
+  </div>
+</header>
+<main>
+  <section class="stage">
+    <div class="goal"><h2 id="title"></h2><p id="goal"></p></div>
+    <canvas id="factory" width="1000" height="600" aria-label="Taśma z dokumentami, maszyna i skrzynki"></canvas>
+    <p id="say" class="say" role="status" aria-live="polite"></p>
+  </section>
+  <section class="desk">
+    <div class="lesson"><h3 id="learned"></h3><p id="lesson"></p>
+      <div class="tabs"><button data-tab="example" class="on">Przykład</button><button data-tab="csharp">U Ciebie w C#</button></div>
+      <pre id="example"></pre></div>
+    <div class="editor"><pre id="paint" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Kod maszyny"></textarea></div>
+    <p id="explain" class="explain"></p>
+    <div class="actions">
+      <button id="run" class="go">▶ Uruchom</button>
+      <button id="hint">Podpowiedź</button>
+      <button id="reset">Od nowa</button>
+    </div>
+    <pre id="printed" class="printed" hidden></pre>
+  </section>
+</main>
+<dialog id="win">
+  <div class="stars" id="stars"></div>
+  <h2 id="win-title"></h2>
+  <p id="win-skill"></p>
+  <p id="win-coins" class="win-coins"></p>
+  <ul id="win-why"></ul>
+  <div class="rate"><span>Jak było?</span><button data-rate="fire">Super</button><button data-rate="meh">Może być</button><button data-rate="boring">Nuda</button></div>
+  <div class="actions"><button id="next" class="go">Następna maszyna</button><button id="stay">Zostań tutaj</button></div>
+</dialog>
+<dialog id="shop"><h2>Sklep</h2><p>Każda rzecz stoi potem w hali i zwiększa zarobki maszyn o 25%.</p><div id="goods"></div><div class="actions"><button id="shop-close">Zamknij</button></div></dialog>
+<script src="/explain.js"></script>
+<script src="/factory.js"></script>
+<script src="/game.js"></script>
+</body>
+</html>

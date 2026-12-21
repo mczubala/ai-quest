@@ -1,0 +1,23 @@
+title = "API ma czkawkę"
+goal = "Pobierz wszystkie pliki, nawet gdy połączenie się zrywa."
+fail_tip = "Maszyna próbuje tylko raz. Zmień liczbę w range(1), żeby miała więcej prób."
+hint = "for attempt in range(3):"
+learned = "try, except i ponawianie"
+lesson = "try próbuje coś zrobić, a except mówi, co robić przy błędzie. API modeli AI często się zrywa, więc próbuje się kilka razy. To jest retry."
+example = '''
+try:
+    liczba = int("kot")
+except ValueError:
+    liczba = 0
+
+range(3)   # daje 0, 1, 2, czyli trzy próby'''
+csharp = '''
+try { return Fetch(doc); }
+catch (HttpRequestException) { }'''
+
+[bins]
+done = "Pobrane"
+
+[skills]
+python_idioms = 1
+asyncio = 1

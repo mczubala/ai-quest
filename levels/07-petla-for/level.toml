@@ -1,0 +1,22 @@
+title = "Zepsuta kasa"
+goal = "Dodaj do siebie wszystkie paragony, nie tylko pierwszy."
+fail_tip = "Kasa kończy po pierwszym paragonie, bo return jest w środku pętli. Cofnij return o 4 spacje, pod słowo for."
+hint = "return result ma stać równo pod for, a nie pod result."
+learned = "pętla for i wcięcia"
+lesson = "Pętla for bierze rzeczy z listy po kolei. To, co jest wcięte, dzieje się za każdym razem. To, co stoi równo z for, dopiero po pętli."
+example = '''
+for imie in ["Ola", "Jan"]:
+    print("cześć", imie)   # dwa razy
+print("koniec")            # raz'''
+csharp = '''
+foreach (var amount in amounts)
+{
+    result += amount;
+}
+return result;'''
+
+[bins]
+counted = "Policzone"
+
+[skills]
+python_idioms = 1

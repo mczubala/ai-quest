@@ -1,0 +1,23 @@
+title = "Wszystko w koszu"
+goal = "Faktury mają trafić do archiwum, a nie do kosza."
+fail_tip = "Faktura wpadła do kosza. Zmień \"trash\" na \"archive\" i uruchom jeszcze raz."
+hint = "return \"archive\""
+learned = "funkcja i return"
+lesson = "Funkcja to maszyna. Coś do niej wpada (doc), a to, co stoi po return, wypada. Tutaj wypada nazwa skrzynki."
+example = '''
+def powitanie(imie):
+    return "cześć"
+
+powitanie("Ola")   # wypada "cześć"'''
+csharp = '''
+string Sort(string doc)
+{
+    return "archive";
+}'''
+
+[bins]
+archive = "Archiwum"
+trash = "Kosz"
+
+[skills]
+python_idioms = 1

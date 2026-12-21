@@ -1,0 +1,21 @@
+title = "Pizza w systemie"
+goal = "Każdy dokument do swojego działu, a dziwne rzeczy do kosza."
+fail_tip = "Maszyna wybucha, bo słowa „pizza” nie ma w ROUTES. Zamień [doc] na .get(doc, \"trash\")."
+hint = "return ROUTES.get(doc, \"trash\")"
+learned = "słownik i .get()"
+lesson = "Słownik łączy klucz z wartością. Nawias [ ] wybucha, gdy klucza nie ma. Metoda .get() zwraca wtedy wartość zapasową."
+example = '''
+ceny = {"kawa": 12, "sok": 9}
+
+ceny["kawa"]         # 12
+ceny.get("rum", 0)   # 0, bo rumu nie ma'''
+csharp = '''
+routes.GetValueOrDefault(doc, "trash");'''
+
+[bins]
+finance = "Finanse"
+legal = "Prawnicy"
+trash = "Kosz"
+
+[skills]
+python_idioms = 1

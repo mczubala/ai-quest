@@ -1,0 +1,25 @@
+title = "Trzecia skrzynka"
+goal = "Umowy mają trafiać do prawników, nie do kosza."
+fail_tip = "Umowa wpadła do kosza, bo maszyna jej nie zna. Zamień linię z # na: elif doc == \"contract\": a pod nią dodaj return \"legal\"."
+hint = "elif doc == \"contract\":\n        return \"legal\""
+learned = "if, elif, else"
+lesson = "if sprawdza warunek, elif kolejny, a else łapie całą resztę. Zamiast klamer są dwukropek i wcięcie 4 spacji."
+example = '''
+if wiek < 7:
+    bilet = "darmowy"
+elif wiek < 18:
+    bilet = "ulgowy"
+else:
+    bilet = "zwykły"'''
+csharp = '''
+if (doc == "invoice") return "archive";
+else if (doc == "contract") return "legal";
+else return "trash";'''
+
+[bins]
+archive = "Archiwum"
+legal = "Prawnicy"
+trash = "Kosz"
+
+[skills]
+python_idioms = 1

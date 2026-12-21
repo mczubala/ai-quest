@@ -28,13 +28,15 @@ def _profile(writable: list[Path], network: bool) -> str:
     return "\n".join(rules)
 
 
-def run(cmd: list[str], cwd: Path, *, network: bool = False, timeout: int = 600) -> subprocess.CompletedProcess[str]:
+def run(cmd: list[str], cwd: Path, *, network: bool = False, stdin: str = "",
+        timeout: int = 600) -> subprocess.CompletedProcess[str]:
     """`network=True` is only for installing dependencies, which also needs the uv cache."""
     if sys.platform != "darwin":
         raise RuntimeError("Mistrz gry wymaga macOS (sandbox-exec).")
     with tempfile.TemporaryDirectory() as tmp:
         writable = [cwd, Path(tmp)] + ([UV_CACHE] if network else [])
-        env = {**os.environ, "TMPDIR": str(Path(tmp).resolve()), "QUEST_SANDBOXED": "1", "QUEST_MUTE": "1"}
+        env = {**os.environ, "TMPDIR": str(Path(tmp).resolve()), "QUEST_SANDBOXED": "1", "QUEST_MUTE": "1",
+               "PYTHONDONTWRITEBYTECODE": "1"}
         env.pop("VIRTUAL_ENV", None)
         return subprocess.run(["/usr/bin/sandbox-exec", "-p", _profile(writable, network), *cmd],
-                              cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+                              cwd=cwd, env=env, input=stdin, capture_output=True, text=True, timeout=timeout)

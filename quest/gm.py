@@ -23,13 +23,15 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import sandbox, state
+from .game import Game, LevelSave
+from .levels import load_levels
 from .missions import ROOT, Mission, load_all
 from .state import Save
 
 WORKTREE = ROOT / ".gm-worktree"
 RUNS = state.STATE / "gm_runs.jsonl"
 LOCK = state.STATE / "gm.lock"
-ALLOWED = ("content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "README.md")
+ALLOWED = ("levels/", "content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "README.md")
 GM_IDENTITY = ["-c", "user.name=AI Quest Game Master", "-c", "user.email=gm@ai-quest.local"]
 PLIST = Path.home() / "Library/LaunchAgents/com.aiquest.gm.plist"
 CLAUDE_TIMEOUT = 40 * 60
@@ -79,24 +81,34 @@ def _status(m: Mission, save: Save) -> str:
     return "zablokowana"
 
 
+def _level_row(level_id: str, learned: str, game: Game, feedback: list[dict]) -> str:
+    saved = game.levels.get(level_id, LevelSave())
+    rates = ", ".join(f["rating"] for f in feedback if f.get("mission") == level_id)
+    return f"| {level_id} | {learned} | {saved.stars}/3 | {saved.runs} | {'tak' if saved.peeked else '-'} | {rates or '-'} |"
+
+
 def build_report() -> str:
     save, missions, events, feedback = Save.load(), load_all(), _events(), _feedback()
-    lvl, title, *_ = state.level(save.xp)
     since = date.today() - timedelta(days=14)
     recent_days = sorted(d for d in save.play_days if date.fromisoformat(d) >= since)
-    waiting = [m for m in missions.values() if _status(m, save) == "dostępna"]
+    game, levels = Game.load(), load_levels()
+    recent_days = sorted({*recent_days, *(d for d in game.play_days if date.fromisoformat(d) >= since)})
+    unfinished = [k for k in levels if not game.levels.get(k, LevelSave()).stars]
 
     lines = [
         f"# Raport dla mistrza gry ({datetime.now():%Y-%m-%d %H:%M})",
         "",
         "## Gracz",
-        f"- XP: {save.xp}, poziom {lvl} ({title})",
-        f"- Gotowość na oferty AI: {state.readiness(save, missions):.0%}",
         f"- Dni gry w ostatnich 14 dniach: {len(recent_days)} ({', '.join(recent_days) or 'brak'})",
         f"- Ostatnia aktywność: {events[-1]['at'] if events else 'nigdy'}",
-        f"- Zlecenia dostępne, ale niewzięte: {len(waiting)}",
+        f"- Nieukończone poziomy fabryki: {len(unfinished)}",
         "",
-        "## Misje",
+        "## Poziomy fabryki (główna gra)",
+        "| id | nowość | gwiazdki | próby | podejrzał rozwiązanie | ocena |",
+        "|---|---|---|---|---|---|",
+        *(_level_row(lv.id, lv.learned, game, feedback) for lv in levels.values()),
+        "",
+        "## Stare misje w terminalu (nie dodawaj nowych)",
         "| id | status | podejścia | podpowiedzi | minuty | uruchomienia testów | ocena |",
         "|---|---|---|---|---|---|---|",
     ]
@@ -108,6 +120,10 @@ def build_report() -> str:
                      f"{_minutes(events, m.id) or '-'} | {runs} | {'; '.join(rates) or '-'} |")
 
     points = state.skill_points(save, missions)
+    for lv in levels.values():
+        if lv.id not in unfinished:
+            for key, gained in lv.skills.items():
+                points[key] = points.get(key, 0) + gained
     skills = sorted(state.load_skills(), key=lambda s: -s.weight * (1 - min(points.get(s.key, 0) / s.target, 1)))
     lines += ["", "## Umiejętności (od największej luki ważonej ofertami)",
               "| klucz | umiejętność | waga | punkty/cel |", "|---|---|---|---|"]
@@ -240,15 +256,15 @@ def _run() -> int:
         print(f"🎲 Mistrz gry pracuje na gałęzi {branch}... (log: {transcript.relative_to(ROOT)})")
         changed = _improve(changelog_before, transcript)
         git(*GM_IDENTITY, "commit", "-q", "-m", _commit_message(changed, stamp), cwd=WORKTREE)
+        added = len(_new_levels(changed))
         git("merge", "--ff-only", branch)
         subprocess.run([shutil.which("uv") or "uv", "sync", "-q"], cwd=ROOT)
         _cleanup_worktree()
         git("branch", "-d", branch)
         _log_run(result="merged", branch=branch, changed=changed)
         print(f"✅ Przyjęte: {len(changed)} plików. Zobacz patch notes: quest")
-        missions = len(_new_missions(changed))
-        notify("🧪 AI Quest", f"Nowe zlecenia na biurku: {missions}. Start: quest play" if missions
-               else "Mistrz gry podrasował grę. Start: quest play")
+        notify("🏭 Fabryka Pythona", f"Nowe maszyny do naprawy: {added}. Start: uv run quest" if added
+               else "Mistrz gry podrasował grę. Start: uv run quest")
         return 0
     except (GateFailed, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
         if WORKTREE.exists() and git("status", "--porcelain", cwd=WORKTREE, check=False):
@@ -261,18 +277,20 @@ def _run() -> int:
         _log_run(result="rejected", branch=branch, reason=str(exc)[:4000])
         _append_rejection(stamp, branch, str(exc))
         print(f"❌ Odrzucone: {exc}")
-        notify("🧪 AI Quest", "Mistrz gry dziś nie dał rady. Powód: state/gm_rejections.md")
+        notify("🏭 Fabryka Pythona", "Mistrz gry dziś nie dał rady. Powód: state/gm_rejections.md")
         return 1
 
 
-def _new_missions(changed: list[str]) -> list[str]:
-    return [path.split("/")[2] for path in changed if path.startswith("content/") and path.endswith("/mission.toml")]
+def _new_levels(changed: list[str]) -> list[str]:
+    """Folders under levels/ that the current game does not have yet."""
+    ids = {path.split("/")[1] for path in changed if path.startswith("levels/") and path.endswith("/level.toml")}
+    return sorted(ids - set(load_levels()))
 
 
 def _commit_message(changed: list[str], stamp: str) -> str:
-    missions = _new_missions(changed)
-    subject = f"Game master: add {len(missions)} mission{'s' if len(missions) != 1 else ''}" if missions else "Game master: update game"
-    body = "\n".join(f"- {m}" for m in missions)
+    levels = _new_levels(changed)
+    subject = f"Game master: add {len(levels)} level{'s' if len(levels) != 1 else ''}" if levels else "Game master: update game"
+    body = "\n".join(f"- {m}" for m in levels)
     return f"{subject}\n\nRun {stamp}.\n{body}".rstrip()
 
 

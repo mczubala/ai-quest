@@ -1,0 +1,18 @@
+title = "Drukarka etykiet"
+goal = "Każda paczka ma dostać etykietę z imieniem, na przykład Ola-2026."
+fail_tip = "Na każdej etykiecie jest słowo „name” zamiast imienia. Weź name w klamry, tak jak year."
+hint = "return f\"{name}-{year}\""
+learned = "f-string"
+lesson = "Litera f przed cudzysłowem pozwala wstawiać zmienne w klamrach. Tak składa się też prompty dla modeli AI."
+example = '''
+miasto = "Gdańsk"
+
+f"Lecę do {miasto}!"   # Lecę do Gdańsk!'''
+csharp = '''
+$"{name}-{year}"'''
+
+[bins]
+sent = "Wysłane"
+
+[skills]
+python_idioms = 1

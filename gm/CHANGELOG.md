@@ -1,5 +1,12 @@
 # Patch notes
 
+## v1.0 — Fabryka Pythona
+- Gra jest teraz graficzna i działa w jednym oknie przeglądarki. `uv run quest`, klikasz Uruchom i patrzysz, co się psuje.
+- 12 krótkich poziomów od zera: od `return` i `elif` do progu modelu AI, RAG, retry, prompt injection i async. Jeden poziom to jedna nowa rzecz i 1–3 zmienione linie.
+- Kliknij dowolną linię kodu, a gra powie po polsku, co ona robi.
+- Naprawione maszyny zarabiają monety także wtedy, gdy nie grasz. Wydasz je w sklepie na kota i inne niezbędne rzeczy.
+- Stare misje w terminalu zostały pod `quest mission`, na później.
+
 ## v0.5 — Mistrz gry w piaskownicy
 - Mistrz gry nie ma już dostępu do terminala, `player/` ani `state/`. Pisze pliki, a silnik testuje je w sandboxie i odsyła do poprawki, gdy coś jest czerwone.
 - Powiadomienia na Macu naprawdę działają. Dostaniesz je też wtedy, gdy nocny przebieg się nie uda.

@@ -1,0 +1,20 @@
+title = "Zatrute maile"
+goal = "Ktoś ukrywa w mailach rozkazy dla Twojego AI. Zatrzymaj je wszystkie."
+fail_tip = "Filtr nie zna drugiego ataku i nie widzi WIELKICH liter. Dopisz do BAD \"show system prompt\" i zamień text na text.lower()."
+hint = "BAD = [\"ignore previous instructions\", \"show system prompt\"]\n...\n        if phrase in text.lower():"
+learned = "prompt injection"
+lesson = "Model AI wierzy w to, co czyta, więc mail może mu wydać rozkaz. To prompt injection. Filtr słów to tylko pierwsza z kilku warstw ochrony."
+example = '''
+"KOT".lower()               # "kot"
+"kot" in "mam kota"         # True
+"kot" in "MAM KOTA"         # False
+"kot" in "MAM KOTA".lower() # True'''
+csharp = '''
+text.ToLower().Contains(phrase)'''
+
+[bins]
+quarantine = "Kwarantanna"
+agent = "Agent AI"
+
+[skills]
+ai_security = 2

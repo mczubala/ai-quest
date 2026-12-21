@@ -1,0 +1,62 @@
+"""Building blocks for levels/<id>/world.py: feed documents to the player's function and report where each one went."""
+
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from typing import Any, NamedTuple
+
+
+class Doc(NamedTuple):
+    value: Any  # what the player's function receives
+    label: str  # what is written under the document on the belt
+    kind: str  # picture: invoice, contract, receipt, spam, chunk, poison, email...
+    expected: str  # the bin it belongs to
+
+
+@dataclass
+class Event:
+    """One document's trip through the machine. `bin=None` means it fell on the floor."""
+
+    label: str
+    kind: str
+    bin: str | None
+    expected: str
+    start: float
+    end: float
+    note: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.bin == self.expected
+
+
+@dataclass
+class Result:
+    events: list[Event]
+    passed: bool | None = None  # None: passed when every document landed in the right bin
+    message: str = ""
+    meter: dict[str, Any] = field(default_factory=dict)  # {"label": "Czas", "value": "8 s", "target": "2 s", "ok": False}
+
+
+def trip(doc: Doc, bin_: Any, start: float, end: float, note: str = "") -> Event:
+    return Event(doc.label, doc.kind, bin_ if isinstance(bin_, str) else None, doc.expected, start, end, note)
+
+
+def sort_each(fn: Callable[[Any], Any], docs: Iterable[Doc], bins: dict[str, str]) -> Result:
+    """Call fn(doc) one document at a time. The returned string is the name of the bin."""
+    events = []
+    for i, doc in enumerate(docs):
+        try:
+            out = fn(doc.value)
+        except Exception as exc:
+            events.append(trip(doc, None, i, i + 1, f"{type(exc).__name__}: {exc}"))
+            continue
+        note = "" if out in bins else f"return {out!r}: nie ma takiej skrzynki"
+        events.append(trip(doc, out if out in bins else None, i, i + 1, note))
+    return Result(events)
+
+
+def split_batch(chosen: Any, docs: list[Doc], picked: str, rest: str) -> Result:
+    """The player's function took the whole list and returned the chosen items."""
+    if not isinstance(chosen, list):
+        return Result([trip(d, None, i, i + 1, "funkcja ma zwrócić listę") for i, d in enumerate(docs)])
+    return Result([trip(d, picked if d.value in chosen else rest, i, i + 1) for i, d in enumerate(docs)])

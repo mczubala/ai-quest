@@ -12,11 +12,13 @@ from datetime import date, datetime
 from pathlib import Path
 
 from rich.markdown import Markdown
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
 from . import state, ui
+from .levels import check_level, load_levels
 from .missions import ROOT, Mission, load_all
 from .runner import run_tests
 from .state import Completion, Save
@@ -69,7 +71,7 @@ def cmd_status(args) -> None:
     if contracts:
         console.print(ui.desk(contracts, new_ids))
         if not save.active:
-            console.print(f"Zaczynamy: [bold]quest play[/]  [grey62](albo quest take <id>)[/]")
+            console.print(f"Zaczynamy: [bold]quest mission[/]  [grey62](albo quest take <id>)[/]")
     elif not save.active:
         console.print("[green]Biurko puste. Mistrz gry dorzuci nowe zlecenia (quest wish \"...\" żeby coś zamówić).[/]")
     if first_visit or new_ids:
@@ -87,7 +89,7 @@ def cmd_take(args) -> None:
     _take(m, save)
     console.print(f"\nTwój plik: [cyan]player/{m.id}/{m.module}.py[/]\n"
                   f"Odpal [bold]quest watch[/] w drugim terminalu i pisz. Tests lecą przy każdym zapisie.\n"
-                  f"Albo następnym razem po prostu: [bold]quest play[/]")
+                  f"Albo następnym razem po prostu: [bold]quest mission[/]")
 
 
 def _take(m: Mission, save: Save) -> None:
@@ -124,6 +126,12 @@ def _open_in_editor(m: Mission) -> None:
         subprocess.Popen([*editor, *map(str, targets)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         console.print(f"[yellow]Nie udało się otworzyć edytora ({editor[0]}). Otwórz ręcznie: player/{m.id}/{m.module}.py[/]")
+
+
+def cmd_factory(args) -> None:
+    from .server import serve
+
+    serve(browser=not getattr(args, "no_browser", False))
 
 
 def cmd_play(args) -> None:
@@ -226,7 +234,7 @@ def cmd_submit(args) -> None:
     extra.append(f"📚 Reference solution do porównania: [cyan]content/{m.act}/{m.id}/solution/[/]")
     nxt = next_mission(save, missions)
     if nxt:
-        extra.append(f"\n➡  Następne: [bold]quest play[/]  {nxt.title} [grey62](~{ui.minutes(nxt)} min, {nxt.xp} XP)[/]")
+        extra.append(f"\n➡  Następne: [bold]quest mission[/]  {nxt.title} [grey62](~{ui.minutes(nxt)} min, {nxt.xp} XP)[/]")
     extra.append("Jak było? [bold]quest rate fire|meh|boring \"komentarz\"[/]   Code review: [bold]quest review[/]")
     ui.celebrate(m, gained, first_try, xp_before, state.level, extra)
 
@@ -331,6 +339,11 @@ def cmd_selfcheck(args) -> None:
                 console.print(f"    [red]✗[/] {f.name}: {f.message[:200]}")
             if solution.crash:
                 console.print(solution.crash[-1500:])
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        problems = list(pool.map(lambda lv: (lv, check_level(lv)), load_levels().values()))
+    for lv, problem in problems:
+        ok &= problem is None
+        console.print(f"[red]FAIL[/] levels/{lv.id}: {escape(problem)}" if problem else f"[green]OK[/] levels/{lv.id}")
     sys.exit(0 if ok else 1)
 
 
@@ -355,11 +368,14 @@ def _show_patch_notes(save: Save) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(prog="quest", description="Dziennik laboratorium AI")
     sub = p.add_subparsers(dest="cmd")
+    factory = sub.add_parser("play", help="graficzna fabryka w przeglądarce (to samo co samo `quest`)")
+    factory.add_argument("--no-browser", action="store_true")
+    factory.set_defaults(fn=cmd_factory)
     sub.add_parser("status").set_defaults(fn=cmd_status)
     take = sub.add_parser("take")
     take.add_argument("id")
     take.set_defaults(fn=cmd_take)
-    sub.add_parser("play").set_defaults(fn=cmd_play)
+    sub.add_parser("mission").set_defaults(fn=cmd_play)
     sub.add_parser("test").set_defaults(fn=cmd_test)
     sub.add_parser("watch").set_defaults(fn=cmd_watch)
     sub.add_parser("submit").set_defaults(fn=cmd_submit)
@@ -382,6 +398,6 @@ def main() -> None:
     gm.set_defaults(fn=cmd_gm)
     args = p.parse_args()
     try:
-        (getattr(args, "fn", None) or cmd_status)(args)
+        (getattr(args, "fn", None) or cmd_factory)(args)
     except KeyboardInterrupt:
         console.print("\nDo zobaczenia w labie. 👋")

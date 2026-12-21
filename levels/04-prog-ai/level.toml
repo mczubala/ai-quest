@@ -1,0 +1,22 @@
+title = "Łowca oszustów"
+goal = "Ustaw próg tak, żeby dobrze ocenić co najmniej 10 z 12 osób."
+fail_tip = "Próg 0.9 przepuszcza prawie wszystkich oszustów. Wpisz mniejszą liczbę i zobacz, co się zmieni."
+hint = "Spróbuj liczby w okolicy 0.5 albo 0.6."
+learned = "próg modelu AI (threshold)"
+lesson = "Model AI nie mówi „oszust”, tylko podaje liczbę od 0 do 1. Ty wybierasz próg. Za wysoki przepuszcza oszustów, za niski krzywdzi uczciwych."
+example = '''
+def czy_goraco(temperatura):
+    return temperatura > 25
+
+czy_goraco(30)   # True
+czy_goraco(10)   # False'''
+csharp = '''
+bool IsFraud(double score)
+    => score > 0.9;'''
+
+[bins]
+blocked = "Zablokowane"
+paid = "Wypłacone"
+
+[skills]
+evals = 2

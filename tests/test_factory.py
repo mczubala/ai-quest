@@ -1,0 +1,86 @@
+"""The factory: running player code, earning stars and coins, and refusing requests from other sites."""
+
+import http.client
+import json
+import threading
+import time
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from quest import game
+from quest.game import Game, Refused
+from quest.levels import load_levels, run_level
+from quest.server import Handler
+
+FIRST, SECOND = "01-return", "02-elif"
+LEVELS = load_levels()
+
+
+@pytest.fixture(autouse=True)
+def fresh_save(tmp_path, monkeypatch):
+    monkeypatch.setattr(game, "SAVE", tmp_path / "game.json")
+    monkeypatch.setattr(game.state, "STATE", tmp_path)
+    monkeypatch.setattr(game.state, "TELEMETRY", tmp_path / "telemetry.jsonl")
+
+
+def test_error_points_at_the_players_line():
+    report = run_level(LEVELS[FIRST], "def sort(doc:\n    pass")
+    assert not report["passed"] and report["error"]["line"] == 1
+
+
+def test_endless_loop_is_stopped(monkeypatch):
+    monkeypatch.setattr("quest.levels.TIMEOUT", 1)
+    assert "zawiesiła" in run_level(LEVELS[FIRST], "while True: pass")["error"]["text"]
+
+
+def test_fixing_a_machine_pays_once_and_opens_the_next():
+    with pytest.raises(Refused):
+        game.play(SECOND, "")
+    first = game.play(FIRST, LEVELS[FIRST].solution)
+    assert first["stars"] == [True, True, True] and first["coins"] == 300 and first["first_win"]
+    assert game.play(FIRST, LEVELS[FIRST].solution)["coins"] == 0
+    assert not game.play(SECOND, LEVELS[SECOND].code)["passed"]
+
+
+def test_peeking_costs_a_star():
+    game.peek(FIRST)
+    assert game.play(FIRST, LEVELS[FIRST].solution)["coins"] == 200
+
+
+def test_machines_earn_while_away_up_to_the_cap():
+    game.play(FIRST, LEVELS[FIRST].solution)
+    saved = Game.load()
+    saved.paid_until = time.time() - 100 * 3600
+    saved.store()
+    assert game.view()["earned"] == 3 * game.COINS_PER_STAR_HOUR * game.OFFLINE_CAP_HOURS
+    assert game.view()["earned"] == 0
+
+
+def test_shop_needs_coins():
+    with pytest.raises(Refused):
+        game.buy("cat")
+    game.play(FIRST, LEVELS[FIRST].solution)
+    game.buy("cat")
+    assert Game.load().shop == ["cat"]
+
+
+@pytest.mark.parametrize("headers, status", [
+    ({}, 403),
+    ({"X-Quest-Token": "guess"}, 403),
+    ({"X-Quest-Token": Handler.token, "Host": "evil.example"}, 403),
+    ({"X-Quest-Token": Handler.token}, 200),
+])
+def test_only_the_games_own_page_can_run_code(headers, status):
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    except PermissionError:
+        pytest.skip("no sockets in the game master's sandbox")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1])
+        conn.request("POST", "/api/run", json.dumps({"level": FIRST, "code": LEVELS[FIRST].solution}), headers)
+        assert conn.getresponse().status == status
+    finally:
+        server.shutdown()
+        server.server_close()

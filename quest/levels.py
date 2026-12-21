@@ -1,0 +1,97 @@
+"""Factory levels: every level is a folder levels/<id>/ with level.toml, code.py, solution.py and world.py."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import sandbox
+from .missions import ROOT
+
+LEVELS = ROOT / "levels"
+TIMEOUT = 6
+
+
+@dataclass(frozen=True)
+class Level:
+    id: str
+    title: str
+    goal: str  # one sentence: what should happen
+    fail_tip: str  # shown after the second failed run, or on demand (right away on the first level)
+    hint: str  # names the construct, shown on demand
+    learned: str  # name of the new skill
+    lesson: str  # plain explanation of the one new thing
+    example: str  # shows it on different data, so it does not give the answer away
+    csharp: str  # the same idea in the language the player already knows
+    bins: dict[str, str]  # bin name returned by code -> label on the box
+    skills: dict[str, int]
+    dir: Path
+
+    @property
+    def code(self) -> str:
+        return (self.dir / "code.py").read_text()
+
+    @property
+    def solution(self) -> str:
+        return (self.dir / "solution.py").read_text()
+
+    @property
+    def par(self) -> int:
+        return code_lines(self.solution)
+
+
+def load_levels() -> dict[str, Level]:
+    levels = {}
+    for path in sorted(LEVELS.glob("*/level.toml")):
+        data = tomllib.loads(path.read_text())
+        levels[path.parent.name] = Level(id=path.parent.name, dir=path.parent, **data)
+    return levels
+
+
+def code_lines(code: str) -> int:
+    return sum(1 for line in code.splitlines() if line.strip() and not line.strip().startswith("#"))
+
+
+def failure(text: str, line: int | None = None) -> dict:
+    return {"events": [], "passed": False, "good": 0, "message": "", "meter": {}, "printed": "",
+            "error": {"line": line, "text": text}}
+
+
+def run_level(level: Level, code: str) -> dict:
+    cmd = [sys.executable, "-m", "quest.play_level", str(level.dir)]
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            if sys.platform == "darwin" and "QUEST_SANDBOXED" not in os.environ:
+                out = sandbox.run(cmd, Path(tmp), stdin=code, timeout=TIMEOUT)
+            else:
+                out = subprocess.run(cmd, cwd=tmp, input=code, capture_output=True, text=True, timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return failure("Maszyna się zawiesiła. Pewnie pętla, która nigdy się nie kończy.")
+    try:
+        return json.loads(out.stdout.splitlines()[-1])
+    except (IndexError, json.JSONDecodeError):
+        return failure(f"Maszyna nagle się wyłączyła. {out.stderr.strip()[-300:]}")
+
+
+def check_level(level: Level) -> str | None:
+    """Quality gate for one level. Returns the problem, or None when the level is playable."""
+    if len(level.bins) > 3 or max(map(len, level.bins.values())) > 16:
+        return "na ekranie mieszczą się 3 skrzynki z nazwami do 16 znaków"
+    if len(level.goal) > 90 or len(level.lesson) > 220 or code_lines(level.code) > 9:
+        return "za długo: goal do 90 znaków, lesson do 220, code.py do 9 linii"
+    if unknown := set(level.skills) - set(tomllib.loads((ROOT / "gm/skill_map.toml").read_text())):
+        return f"umiejętności spoza gm/skill_map.toml: {unknown}"
+    start, solved = run_level(level, level.code), run_level(level, level.solution)
+    if start["passed"]:
+        return "code.py od razu przechodzi, nie ma czego naprawiać"
+    if start["error"]:
+        return f"code.py nie rusza, a gracz ma najpierw zobaczyć działającą taśmę: {start['error']['text']}"
+    if not solved["passed"]:
+        return f"solution.py nie przechodzi: {solved['error'] or [e for e in solved['events'] if not e['ok']]}"
+    if stray := {e["expected"] for e in solved["events"]} - set(level.bins):
+        return f"world.py używa skrzynek spoza level.toml: {stray}"
+    return None
