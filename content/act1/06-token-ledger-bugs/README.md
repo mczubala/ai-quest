@@ -18,7 +18,7 @@ Moduł `billing.py` wygląda niewinnie i nawet się uruchamia. Ma cztery błędy
 
 Dodatkowo nieznany model ma dawać `ValueError` z nazwą modelu, a nie `KeyError`, który kończy się błędem 500.
 
-## Ściąga C# → Python
+## Cheat sheet: C# → Python
 | C# | Python | Pułapka |
 |---|---|---|
 | parametr domyślny `= null` + `?? new List<>()` | `entries: list[Usage] \| None = None` | wartość domyślna `= []` powstaje **raz**, przy definicji funkcji, i jest współdzielona |

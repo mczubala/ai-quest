@@ -1,78 +1,100 @@
-# 🧪 Dziennik laboratorium AI
+# 🧪 AI Quest: an AI lab logbook
 
-Gra, w której uczysz się Pythona i AI engineeringu na prawdziwym kodzie. Każde zlecenie to moduł, który zostaje w `player/` i składa się na Twoje portfolio.
+A terminal game that teaches Python and AI engineering to an experienced .NET backend developer. You learn on real code: every mission is a module you write, test and keep, so the code you leave in `player/` adds up to a portfolio.
 
-## Start
+A night **game master** (Claude) watches how you play and reshapes the game. It adds missions aimed at your weakest skills, adjusts difficulty to your ratings and writes patch notes for the morning.
+
+The game text is in Polish. Programming terms stay in English, the way job offers and interviews use them.
+
+## Why a game
+
+Learning a new stack is hard when nothing uses it right away. AI Quest makes the code do something the moment you save it:
+
+- **Instant feedback.** `quest watch` reruns the tests on every save and fills a progress bar.
+- **Ports from C#.** Many missions start from C# you already know (LINQ, records, `Task.WhenAll`, minimal APIs, EF Core) with a C# → Python cheat sheet.
+- **Real stakes.** A "job readiness" meter is weighted by how often Polish AI Engineer job offers ask for each skill.
+- **Variable rewards.** XP, first-try bonuses, loot, level-ups and new missions every morning.
+- **Spaced repetition in disguise.** Old skills come back as production incidents.
+
+## Quick start
+
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you) and, for hints, reviews and the game master, the [Claude Code](https://claude.com/claude-code) CLI.
 
 ```bash
+git clone https://github.com/mczubala/ai-quest.git
 cd ai-quest
-uv run quest                 # status, patch notes, zlecenia na biurku
+uv run quest                     # status screen, patch notes, missions on your desk
 uv run quest take 01-linq-orders
 ```
 
-Otwórz `player/01-linq-orders/orders.py` w edytorze, a w drugim terminalu odpal:
+Open `player/01-linq-orders/orders.py` in your editor and, in a second terminal, run:
 
 ```bash
-uv run quest watch           # testy lecą przy każdym zapisie pliku
+uv run quest watch               # tests rerun on every save
 ```
 
-Gdy wszystko jest zielone:
+When everything is green:
 
 ```bash
-uv run quest submit          # testy jawne + ukryte → XP, łup, odblokowania
-uv run quest review          # senior review od Claude'a: pythoniczność i nawyki z C#
-uv run quest rate fire "co ci się podobało / co nudziło"
+uv run quest submit              # visible + hidden tests → XP, loot, unlocks
+uv run quest review              # Claude code review: pythonic score and C# habits
+uv run quest rate fire "what you liked or found boring"
 ```
 
-Wskazówka: dodaj alias `alias quest="uv run --project ~/ścieżka/ai-quest quest"`.
+Tip: `alias quest="uv run --project /path/to/ai-quest quest"`. Set `QUEST_MUTE=1` to turn off sounds.
 
-## Komendy
+## Commands
 
-| komenda | co robi |
+| command | what it does |
 |---|---|
-| `quest` | ekran główny: poziom, gotowość na oferty AI, tydzień, zlecenia |
-| `quest take <id>` | bierze zlecenie i kopiuje kod startowy do `player/<id>/` |
-| `quest watch` / `quest test` | testy jawne przy każdym zapisie albo jednorazowo |
-| `quest submit` | testy jawne + ukryte. Za pierwsze podejście +50% XP |
-| `quest hint` | podpowiedź od Claude'a w 3 poziomach. Każda kosztuje 20% XP misji |
-| `quest review [id]` | code review ostatniego albo wskazanego zlecenia |
-| `quest rate fire\|meh\|boring "..."` | ocena dla mistrza gry |
-| `quest wish "..."` | życzenie do `gm/BACKLOG.md` |
-| `quest skills` | drzewo umiejętności z wagami z ofert pracy |
-| `quest selfcheck` | brama jakości: kod startowy musi oblać testy, a rozwiązanie wzorcowe musi je przejść |
+| `quest` | status: level, job readiness, weekly goal, missions on your desk |
+| `quest take <id>` | takes a mission and copies its starter code to `player/<id>/` |
+| `quest watch` / `quest test` | live test screen on every save, or a single run |
+| `quest submit` | visible + hidden tests. First try earns +50% XP |
+| `quest hint` | three-level hint from Claude. Each costs 20% of the mission's XP |
+| `quest review [id]` | code review of the last (or given) mission |
+| `quest rate fire\|meh\|boring "..."` | feedback for the game master |
+| `quest wish "..."` | adds a wish to `gm/BACKLOG.md` |
+| `quest skills` | skill tree weighted by job offers |
+| `quest selfcheck` | quality gate: starter code must fail, the reference solution must pass |
+| `quest gm run \| report \| install \| uninstall` | game master, see below |
 
-## Jak to jest zbudowane
+## Layout
 
 ```
-quest/          silnik gry (deterministyczny: XP, stan, testy, odblokowania)
-content/<akt>/<misja>/
-    mission.toml   metadane: typ, XP, umiejętności, wymagania
-    README.md      treść zlecenia z kodem C# i ściągą C# → Python
-    starter/       kod startowy kopiowany do player/
-    tests/         testy jawne
-    hidden_tests/  przypadki brzegowe sprawdzane przy submit
-    solution/      rozwiązanie wzorcowe (zaglądaj dopiero po zaliczeniu)
+quest/              game engine: deterministic XP, state, test runner, unlocks (cli.py, ui.py, gm.py)
+content/<act>/<mission>/
+    mission.toml    kind, XP, difficulty, skills, requirements
+    README.md       the client's request, C# code, cheat sheet
+    starter/        starter code copied to player/
+    tests/          visible tests
+    hidden_tests/   edge cases checked on submit
+    solution/       reference solution (look only after you pass)
 gm/
-    skill_map.toml umiejętności z analizy ofert + wagi → licznik „gotowość na oferty AI”
-    BACKLOG.md     co zmienić w grze
-    CHANGELOG.md   patch notes pokazywane na ekranie głównym
-state/          save.json, telemetry.jsonl, feedback.jsonl (dane dla mistrza gry)
-player/         Twój kod
+    GM_PROMPT.md    instructions for the game master
+    skill_map.toml  skills from job offers with weights → job readiness meter
+    BACKLOG.md      what to change in the game
+    CHANGELOG.md    patch notes shown on the status screen
+tests/              engine tests
+state/              your save, telemetry and feedback (local, git-ignored)
+player/             your code (local, git-ignored)
 ```
 
-## Mistrz gry
+## The game master
 
-Co noc (`quest gm install`, domyślnie o 3:00 przez launchd) albo ręcznie (`quest gm run`):
+Every night (`quest gm install`, 3:00 by default, via launchd) or on demand (`quest gm run`):
 
-1. Skrypt liczy raport z Twojej gry (`gm/REPORT.md`, lokalny, poza repo): czasy, podejścia, podpowiedzi, oceny i luki w umiejętnościach.
-2. W osobnym git worktree `claude -p` z instrukcją [`gm/GM_PROMPT.md`](gm/GM_PROMPT.md) dokłada misje, wykonuje życzenia z `gm/BACKLOG.md` i pisze patch notes.
-3. Bramka jakości: tylko dozwolone ścieżki, nowy wpis w `gm/CHANGELOG.md`, zielone `quest selfcheck` i `pytest tests`.
-4. Gdy wszystko przejdzie, zmiany są commitowane i scalane do `main`. Gdy nie, gałąź zostaje jako `gm-rejected/...`, a powód trafia do raportu na następną noc.
+1. The engine builds a report from your play: time per mission, attempts, hints, ratings and skill gaps (`gm/REPORT.md`, local only).
+2. In a separate git worktree, `claude -p` with [`gm/GM_PROMPT.md`](gm/GM_PROMPT.md) adds missions, works through `gm/BACKLOG.md` and writes patch notes.
+3. Quality gate: allowed paths only, a new `gm/CHANGELOG.md` entry, green `quest selfcheck` and `pytest tests`.
+4. On success the changes are committed and fast-forwarded into `main`. On failure nothing changes. The branch is kept as `gm-rejected/...` and the reason goes into the next night's report.
 
-Mistrz gry nie dotyka `player/` ani `state/`, nie ma dostępu do internetu i nie commituje sam.
+The game master never touches `player/` or `state/`, has no web access and never commits on its own.
 
-| komenda | co robi |
-|---|---|
-| `quest gm run` | jeden przebieg teraz |
-| `quest gm report` | podgląd raportu, który dostaje mistrz gry |
-| `quest gm install [--hour 3]` / `quest gm uninstall` | włącza albo wyłącza nocny harmonogram |
+## Roadmap
+
+- Act 1, production Python: typing, Pydantic, asyncio, FastAPI, httpx, SQLAlchemy, pytest
+- Act 2, LLM evaluation: precision/recall, recall@k, LLM-as-judge, Langfuse
+- Act 3, agents: a plain agent loop, LangGraph, Claude Agent SDK, FastMCP. From here the game's own hint engine runs on your code
+- Act 4, cloud AI: Bedrock, Snowflake Cortex
+- Act 5, ops and AI security: prompt-injection CTF, Kubernetes, Terraform, Streamlit

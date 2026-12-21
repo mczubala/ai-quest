@@ -35,7 +35,7 @@ public class Invoice
 }
 ```
 
-## Ściąga C# → Python
+## Cheat sheet: C# → Python
 | C# | Python |
 |---|---|
 | konstruktor primary w recordzie z walidacją | `__post_init__` w `@dataclass(frozen=True)` |

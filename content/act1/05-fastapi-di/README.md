@@ -36,7 +36,7 @@ app.MapGet("/documents", (string? tag, IDocumentStore store) => store.List(tag))
 - `POST` zwraca **201** i nagłówek `Location`. Pusty tytuł daje **422** (to robi Pydantic). Nieistniejący dokument daje **404**.
 - `tags` jest opcjonalne, domyślnie pusta lista.
 
-## Ściąga C# → Python
+## Cheat sheet: C# → Python
 | C# | Python (FastAPI) |
 |---|---|
 | `interface IDocumentStore` | `class DocumentStore(Protocol)` (typowanie strukturalne) |

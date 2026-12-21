@@ -37,7 +37,7 @@ public async Task<BatchResult> FetchAll(
 - Wyjątek z jednego dokumentu nie przerywa pozostałych. W `failed[id]` zapisz nazwę klasy wyjątku.
 - W `ok` kolejność kluczy jest taka sama jak kolejność `ids` (dicty w Pythonie zachowują kolejność wstawiania).
 
-## Ściąga C# → Python
+## Cheat sheet: C# → Python
 | C# | Python |
 |---|---|
 | `Task<T>` | coroutine / `Awaitable[T]` |

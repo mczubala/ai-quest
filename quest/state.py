@@ -16,9 +16,9 @@ SKILL_MAP = ROOT / "gm" / "skill_map.toml"
 BACKLOG = ROOT / "gm" / "BACKLOG.md"
 
 LEVELS = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000]
-TITLES = ["Stażysta", "Junior Pythonista", "Pythonista", "Prompt Mechanik", "RAG Rzemieślnik",
-          "Eval Inżynier", "Agent Builder", "AI Engineer", "Senior AI Engineer", "Lead AI Engineer",
-          "Architekt AI"]
+TITLES = ["Intern", "Junior Pythonista", "Pythonista", "Prompt Mechanic", "RAG Craftsman",
+          "Eval Engineer", "Agent Builder", "AI Engineer", "Senior AI Engineer", "Lead AI Engineer",
+          "AI Architect"]
 WEEKLY_GOAL = 5
 
 
@@ -39,6 +39,7 @@ class Save:
     hints: dict[str, int] = field(default_factory=dict)
     play_days: list[str] = field(default_factory=list)
     last_seen_changelog: str = ""
+    seen_missions: list[str] = field(default_factory=list)
 
     @classmethod
     def load(cls) -> "Save":
@@ -48,11 +49,14 @@ class Save:
         raw["completed"] = {k: Completion(**v) for k, v in raw.get("completed", {}).items()}
         return cls(**raw)
 
-    def store(self) -> None:
-        STATE.mkdir(exist_ok=True)
+    def mark_played(self) -> None:
+        """A day counts toward the weekly goal only when the player actually ran code, not when they peeked."""
         today = date.today().isoformat()
         if today not in self.play_days:
             self.play_days.append(today)
+
+    def store(self) -> None:
+        STATE.mkdir(exist_ok=True)
         SAVE.write_text(json.dumps(asdict(self), indent=2, ensure_ascii=False))
 
 

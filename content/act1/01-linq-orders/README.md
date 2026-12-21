@@ -23,7 +23,7 @@ public static class Reports
 }
 ```
 
-## Ściąga C# → Python
+## Cheat sheet: C# → Python
 | C# | Python |
 |---|---|
 | `record Order(...)` | `@dataclass(frozen=True)` albo `NamedTuple` |

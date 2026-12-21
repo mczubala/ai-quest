@@ -44,3 +44,15 @@ def test_save_roundtrip(tmp_path, monkeypatch):
     save.store()
     loaded = Save.load()
     assert loaded.xp == 42 and loaded.completed["x"].attempts == 2
+
+
+def test_only_real_play_counts_toward_weekly_goal(tmp_path, monkeypatch):
+    monkeypatch.setattr(state, "STATE", tmp_path)
+    monkeypatch.setattr(state, "SAVE", tmp_path / "save.json")
+    save = Save()
+    save.store()
+    assert Save.load().play_days == []
+    save.mark_played()
+    save.mark_played()
+    save.store()
+    assert len(Save.load().play_days) == 1

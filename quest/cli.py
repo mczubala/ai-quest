@@ -1,4 +1,4 @@
-"""`quest` command: the whole game loop lives here."""
+"""`quest` command: the whole game loop lives here. Rendering lives in ui.py."""
 
 import argparse
 import random
@@ -7,23 +7,22 @@ import subprocess
 import sys
 from datetime import date, datetime
 
-from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
-from rich.progress_bar import ProgressBar
 from rich.table import Table
+from rich.text import Text
 
-from . import state
+from . import state, ui
 from .missions import ROOT, Mission, load_all
-from .runner import TestRun, run_tests
+from .runner import run_tests
 from .state import Completion, Save
+from .ui import bar, console
 
-console = Console()
 PLAYER = ROOT / "player"
 CHANGELOG = ROOT / "gm" / "CHANGELOG.md"
 
-LOOT = ["Kubek z logo vLLM", "Naklejka 'works on my GPU'", "Klucz API (testowy, spokojnie)",
-        "Zapomniany prompt z 2023", "Kawa z ekspresu w serwerowni", "Gumowa kaczka do debugowania",
+LOOT = ["Kubek z logo vLLM", "Naklejka 'works on my GPU'", "API key (testowy, spokojnie)",
+        "Zapomniany prompt z 2023", "Kawa z ekspresu w serwerowni", "Rubber duck do debugowania",
         "Token o wartości 0.0001 USD", "Mapa embeddingów (2D, mocno przybliżona)"]
 
 
@@ -36,10 +35,6 @@ def available(save: Save, missions: dict[str, Mission]) -> list[Mission]:
             if m.id not in save.completed and all(r in save.completed for r in m.requires)]
 
 
-def bar(value: float, width: int = 30) -> ProgressBar:
-    return ProgressBar(total=1.0, completed=value, width=width)
-
-
 # ---------- commands ----------
 
 def cmd_status(args) -> None:
@@ -50,32 +45,32 @@ def cmd_status(args) -> None:
     _show_patch_notes(save)
 
     head = Table.grid(padding=(0, 2))
-    head.add_row("[bold]Poziom[/]", f"{lvl} · {title}", bar(into / need if need else 1), f"{save.xp} XP")
-    head.add_row("[bold]Gotowość na oferty AI[/]", f"{ready:.0%}", bar(ready), "")
+    head.add_row(Text("Level", style="bold"), Text(f"{lvl} · {title}"), bar(into / need if need else 1, 30, "yellow"),
+                 Text(f"{into}/{need} XP do następnego" if need else "MAX", style="grey62"))
+    head.add_row(Text("Gotowość na oferty AI", style="bold"), Text(f"{ready:.0%}"), bar(ready, 30, "cyan"),
+                 Text("quest skills", style="grey62"))
     week = state.days_this_week(save)
-    head.add_row("[bold]Ten tydzień[/]", f"{week}/{state.WEEKLY_GOAL} dni", bar(min(week / state.WEEKLY_GOAL, 1)), "")
+    head.add_row(Text("Ten tydzień", style="bold"), Text(f"{week}/{state.WEEKLY_GOAL} dni"),
+                 bar(min(week / state.WEEKLY_GOAL, 1), 30, "green"), Text(f"razem {save.xp} XP", style="grey62"))
     console.print(Panel(head, title="🧪 Dziennik laboratorium AI", border_style="cyan"))
 
     if save.active:
         m = missions[save.active]
         console.print(f"[yellow]▶ Aktywne zlecenie:[/] [bold]{m.title}[/] → edytuj [cyan]player/{m.id}/{m.module}.py[/]"
-                      f"  ([dim]quest watch[/] / [dim]quest submit[/])")
+                      f"  ([grey62]quest watch[/] / [grey62]quest submit[/])")
 
     contracts = available(save, missions)[:3]
+    first_visit = not save.seen_missions
+    new_ids = set() if first_visit else {m.id for m in contracts} - set(save.seen_missions)
     if contracts:
-        t = Table(title="📬 Zlecenia na biurku", show_lines=False, border_style="dim")
-        t.add_column("id", style="cyan")
-        t.add_column("zlecenie")
-        t.add_column("typ")
-        t.add_column("trudność")
-        t.add_column("XP", justify="right")
-        for m in contracts:
-            t.add_row(m.id, f"[bold]{m.title}[/]\n[dim]{m.teaser}[/]", m.kind, "★" * m.difficulty, str(m.xp))
-        console.print(t)
+        console.print(ui.desk(contracts, new_ids))
         if not save.active:
             console.print(f"Weź zlecenie: [bold]quest take {contracts[0].id}[/]")
     elif not save.active:
         console.print("[green]Biurko puste. Mistrz gry dorzuci nowe zlecenia (quest wish \"...\" żeby coś zamówić).[/]")
+    if first_visit or new_ids:
+        save.seen_missions = sorted(set(save.seen_missions) | {m.id for m in contracts})
+        save.store()
 
 
 def cmd_take(args) -> None:
@@ -93,7 +88,13 @@ def cmd_take(args) -> None:
     state.log("take", mission=m.id)
     console.print(Panel(Markdown(m.readme.read_text()), title=f"📄 {m.title}", border_style="yellow"))
     console.print(f"\nTwój plik: [cyan]player/{m.id}/{m.module}.py[/]\n"
-                  f"Odpal [bold]quest watch[/] w drugim terminalu i pisz. Testy lecą przy każdym zapisie.")
+                  f"Odpal [bold]quest watch[/] w drugim terminalu i pisz. Tests lecą przy każdym zapisie.")
+
+
+def _mark_played() -> None:
+    save = Save.load()
+    save.mark_played()
+    save.store()
 
 
 def _active(save: Save, missions: dict[str, Mission]) -> Mission:
@@ -102,26 +103,15 @@ def _active(save: Save, missions: dict[str, Mission]) -> Mission:
     return missions[save.active]
 
 
-def _show_run(run: TestRun, label: str) -> None:
-    if run.crash:
-        console.print(Panel(run.crash[-1500:], title="💥 Kod się nie uruchamia", border_style="red"))
-        return
-    color = "green" if run.green else "red"
-    row = Table.grid(padding=(0, 2))
-    row.add_row(f"[{color}]{label}: {run.passed}/{run.total}[/]", bar(run.passed / max(run.total, 1), 40))
-    console.print(row)
-    for f in run.failures[:5]:
-        console.print(f"  [red]✗[/] {f.test}  [dim]{f.message[:160]}[/]")
-
-
 def cmd_test(args) -> None:
     save, missions = Save.load(), load_all()
     m = _active(save, missions)
     run = run_tests(workdir(m), [m.tests])
     state.log("test_run", mission=m.id, passed=run.passed, total=run.total)
-    _show_run(run, "Testy")
+    _mark_played()
+    ui.show_run(run, "Tests")
     if run.green:
-        console.print("[bold green]Wszystko zielone. Teraz quest submit (są jeszcze testy ukryte).[/]")
+        console.print("[bold green]All green. Teraz quest submit (czekają jeszcze hidden tests).[/]")
 
 
 def cmd_watch(args) -> None:
@@ -129,60 +119,70 @@ def cmd_watch(args) -> None:
 
     save, missions = Save.load(), load_all()
     m = _active(save, missions)
-    console.print(f"👀 Obserwuję [cyan]player/{m.id}/[/]. Ctrl+C kończy.")
-    cmd_test(args)
-    best = 0
-    for _ in watch(workdir(m)):
-        console.rule(datetime.now().strftime("%H:%M:%S"))
+    best = runs = 0
+
+    def check():
+        nonlocal best, runs
         run = run_tests(workdir(m), [m.tests])
+        runs += 1
         state.log("test_run", mission=m.id, passed=run.passed, total=run.total)
-        _show_run(run, "Testy")
-        if run.passed > best and not run.green:
-            console.print(f"[green]+{run.passed - best} ✓  idzie![/]")
-        best = max(best, run.passed)
+        if runs == 1:
+            _mark_played()
         if run.green:
-            console.print("[bold green]🎉 Wszystko zielone. Teraz quest submit.[/]")
+            ui.play("pass")
+        elif run.passed > best:
+            ui.play("progress")
+        elif run.failures and run.failures[0].name == ui.LOAD_ERROR:
+            ui.play("fail")
+        best = max(best, run.passed)
+        return ui.watch_screen(m, run, best, runs, datetime.now().strftime("%H:%M:%S"))
+
+    with ui.live(check()) as screen:
+        for _ in watch(workdir(m)):
+            screen.update(check())
 
 
 def cmd_submit(args) -> None:
     save, missions = Save.load(), load_all()
     m = _active(save, missions)
     save.attempts[m.id] = save.attempts.get(m.id, 0) + 1
+    save.mark_played()
     run = run_tests(workdir(m), [m.tests, m.hidden_tests])
     state.log("submit", mission=m.id, passed=run.passed, total=run.total, attempt=save.attempts[m.id])
-    _show_run(run, "Testy jawne + ukryte")
+    ui.show_run(run, "Tests + hidden tests", show_passed=False)
     if not run.green:
         save.store()
-        console.print("[red]Klient odrzucił dostawę.[/] Popraw i spróbuj jeszcze raz (testy ukryte sprawdzają przypadki brzegowe).")
+        ui.play("fail")
+        console.print("[red]Klient odrzucił dostawę.[/] Popraw i zrób submit jeszcze raz (hidden tests sprawdzają edge case'y).")
         return
 
     ready_before = state.readiness(save, missions)
-    lvl_before = state.level(save.xp)[0]
+    xp_before = save.xp
     hints = save.hints.get(m.id, 0)
     first_try = save.attempts[m.id] == 1
-    gained = m.xp + (m.xp // 2 if first_try else 0) - hints * (m.xp // 5)
-    gained = max(gained, m.xp // 4)
+    gained = max(m.xp + (m.xp // 2 if first_try else 0) - hints * (m.xp // 5), m.xp // 4)
     save.xp += gained
     save.completed[m.id] = Completion(date.today().isoformat(), save.attempts[m.id], hints, first_try)
     save.active = None
     save.store()
     state.log("complete", mission=m.id, xp=gained, first_try=first_try, hints=hints)
 
-    lines = [f"[bold green]+{gained} XP[/]" + ("  [yellow](bonus za pierwsze podejście!)[/]" if first_try else "")]
+    extra = []
     if random.random() < 0.35:
-        lines.append(f"🎁 Łup: [magenta]{random.choice(LOOT)}[/]")
-    lvl_after, title, *_ = state.level(save.xp)
-    if lvl_after > lvl_before:
-        lines.append(f"[bold yellow]⬆ AWANS! Poziom {lvl_after}: {title}[/]")
-    ready_after = state.readiness(save, missions)
-    lines.append(f"Gotowość na oferty AI: {ready_before:.0%} → [bold]{ready_after:.0%}[/]")
+        extra.append(f"🎁 Łup: [magenta]{random.choice(LOOT)}[/]")
+    skills = {s.key: s.name.split(" (")[0] for s in state.load_skills()}
+    gains = ", ".join(f"+{pts} {skills.get(k, k)}" for k, pts in m.skills.items())
+    extra.append(f"📈 Gotowość na oferty AI: {ready_before:.0%} → [bold cyan]{state.readiness(save, missions):.0%}[/]  [grey62]({gains})[/]")
     unlocked = [x.title for x in available(save, missions) if m.id in x.requires]
     if unlocked:
-        lines.append("🔓 Odblokowane: " + ", ".join(unlocked))
-    lines.append(f"\nRozwiązanie wzorcowe do porównania: [cyan]content/{m.act}/{m.id}/solution/[/]")
-    console.print(Panel("\n".join(lines), title=f"✅ {m.title}", border_style="green"))
-    console.print("Jak było? [bold]quest rate fire|meh|boring \"opcjonalny komentarz\"[/]   "
-                  "Senior review twojego kodu: [bold]quest review[/]")
+        extra.append("🔓 Odblokowane: " + ", ".join(f"[bold]{u}[/]" for u in unlocked))
+    extra.append(f"📚 Reference solution do porównania: [cyan]content/{m.act}/{m.id}/solution/[/]")
+    following = sorted(available(save, missions), key=lambda x: x.difficulty)
+    if following:
+        nxt = following[0]
+        extra.append(f"\n➡  Następne: [bold]quest take {nxt.id}[/]  {nxt.title} [grey62](~{ui.minutes(nxt)} min, {nxt.xp} XP)[/]")
+    extra.append("Jak było? [bold]quest rate fire|meh|boring \"komentarz\"[/]   Code review: [bold]quest review[/]")
+    ui.celebrate(m, gained, first_try, xp_before, state.level, extra)
 
 
 def _ask_claude(prompt: str) -> str:
@@ -191,6 +191,10 @@ def _ask_claude(prompt: str) -> str:
     with console.status("Claude myśli..."):
         out = subprocess.run(["claude", "-p", prompt], capture_output=True, text=True, timeout=300)
     return out.stdout.strip() or out.stderr.strip()
+
+
+STYLE = ("Pisz po polsku, ale terminy programistyczne zostawiaj po angielsku "
+         "(np. test, edge case, type hint, dependency injection, async, refactor).")
 
 
 def cmd_hint(args) -> None:
@@ -202,14 +206,14 @@ def cmd_hint(args) -> None:
     state.log("hint", mission=m.id, level=n)
     code = (workdir(m) / f"{m.module}.py").read_text()
     run = run_tests(workdir(m), [m.tests])
-    failing = "\n".join(f"- {f.test}: {f.message}" for f in run.failures) or run.crash[-800:]
+    failing = "\n".join(f"- {f.name}: {f.message}" for f in run.failures) or run.crash[-800:]
     depth = {1: "Daj tylko kierunek: jedno zdanie, najwyżej 20 słów, bez kodu. Nazwij najwyżej jedną konstrukcję "
                 "Pythona i nie opisuj struktury rozwiązania. Gracz ma sam wpaść na resztę.",
              2: "Wskaż konkretną funkcję/konstrukcję Pythona, której trzeba użyć, z analogią do C#. Bez gotowego rozwiązania."}
-    prompt = (f"Jesteś mentorem w grze uczącej Pythona doświadczonego programistę .NET. Odpowiadasz po polsku, zwięźle.\n"
+    prompt = (f"Jesteś mentorem w grze uczącej Pythona doświadczonego programistę .NET. {STYLE} Zwięźle.\n"
               f"{depth.get(n, 'Pokaż szkic rozwiązania najtrudniejszego fragmentu (max 10 linii).')}\n\n"
-              f"ZADANIE:\n{m.readme.read_text()}\n\nKOD GRACZA:\n{code}\n\nNIEPRZECHODZĄCE TESTY:\n{failing}")
-    console.print(Panel(Markdown(_ask_claude(prompt)), title=f"💡 Podpowiedź {n} (kosztuje {m.xp // 5} XP)",
+              f"ZADANIE:\n{m.readme.read_text()}\n\nKOD GRACZA:\n{code}\n\nFAILING TESTS:\n{failing}")
+    console.print(Panel(Markdown(_ask_claude(prompt)), title=f"💡 Hint {n} (kosztuje {m.xp // 5} XP)",
                         border_style="blue"))
 
 
@@ -222,13 +226,13 @@ def cmd_review(args) -> None:
     code = (workdir(m) / f"{m.module}.py").read_text()
     reference = (m.solution / f"{m.module}.py").read_text()
     prompt = ("Jesteś senior Python engineerem robiącym code review programiście, który przechodzi z C#/.NET do Pythona. "
-              "Po polsku, konkretnie, max 15 punktów. Najpierw daj ocenę 'pythoniczności' 1-10. "
+              f"{STYLE} Konkretnie, max 15 punktów. Najpierw daj ocenę 'pythonic score' 1-10. "
               "Potem wypunktuj nawyki z C# widoczne w kodzie i pokaż idiomatyczną wersję każdego (krótkie snippety). "
               "Na koniec jedna rzecz, którą warto doczytać.\n\n"
-              f"ZADANIE:\n{m.readme.read_text()}\n\nKOD GRACZA:\n{code}\n\nROZWIĄZANIE WZORCOWE (dla kontekstu):\n{reference}")
+              f"ZADANIE:\n{m.readme.read_text()}\n\nKOD GRACZA:\n{code}\n\nREFERENCE SOLUTION (dla kontekstu):\n{reference}")
     review = _ask_claude(prompt)
     state.log("review", mission=m.id)
-    console.print(Panel(Markdown(review), title=f"🔍 Senior review: {m.title}", border_style="magenta"))
+    console.print(Panel(Markdown(review), title=f"🔍 Code review: {m.title}", border_style="magenta"))
 
 
 def cmd_rate(args) -> None:
@@ -244,18 +248,19 @@ def cmd_wish(args) -> None:
     with state.BACKLOG.open("a") as f:
         f.write(f"- [ ] ({date.today().isoformat()}, gracz) {text}\n")
     state.log("wish", text=text)
-    console.print("Dopisane do gm/BACKLOG.md.")
+    console.print("Dopisane do backlogu (gm/BACKLOG.md).")
 
 
 def cmd_skills(args) -> None:
     save, missions = Save.load(), load_all()
     points = state.skill_points(save, missions)
-    t = Table(title="🌳 Umiejętności (waga = jak często chcą tego oferty)")
-    for col in ("umiejętność", "waga", "postęp", ""):
+    t = Table(title="🌳 Skill tree (waga = jak często chcą tego oferty)", border_style="grey50")
+    for col in ("skill", "waga", "postęp", ""):
         t.add_column(col)
     for s in sorted(state.load_skills(), key=lambda s: -s.weight):
         p = min(points.get(s.key, 0) / s.target, 1.0)
-        t.add_row(s.name, "●" * s.weight, bar(p, 20), f"{points.get(s.key, 0)}/{s.target}")
+        t.add_row(s.name, Text("●" * s.weight, style="yellow"), bar(p, 20, "green" if p >= 1 else "cyan"),
+                  Text(f"{points.get(s.key, 0)}/{s.target}", style="grey62"))
     console.print(t)
 
 
@@ -269,10 +274,10 @@ def cmd_selfcheck(args) -> None:
         ok &= good
         mark = "[green]OK[/]" if good else "[red]FAIL[/]"
         console.print(f"{mark} {m.id}: starter {starter.passed}/{starter.total}, "
-                      f"rozwiązanie {solution.passed}/{solution.total}")
+                      f"solution {solution.passed}/{solution.total}")
         if not solution.green:
             for f in solution.failures:
-                console.print(f"    [red]✗[/] {f.test}: {f.message[:200]}")
+                console.print(f"    [red]✗[/] {f.name}: {f.message[:200]}")
             if solution.crash:
                 console.print(solution.crash[-1500:])
     sys.exit(0 if ok else 1)
@@ -319,7 +324,7 @@ def main() -> None:
     wish.set_defaults(fn=cmd_wish)
     sub.add_parser("skills").set_defaults(fn=cmd_skills)
     sub.add_parser("selfcheck").set_defaults(fn=cmd_selfcheck)
-    gm = sub.add_parser("gm", help="mistrz gry: run | report | install | uninstall")
+    gm = sub.add_parser("gm", help="game master: run | report | install | uninstall")
     gm.add_argument("action", choices=["run", "report", "install", "uninstall"])
     gm.add_argument("--hour", type=int, default=3)
     gm.set_defaults(fn=cmd_gm)

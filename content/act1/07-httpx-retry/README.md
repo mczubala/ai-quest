@@ -41,7 +41,7 @@ public class OcrClient(HttpClient http)
 ## Jak to się testuje (warto podejrzeć testy)
 Nikt nie stawia serwera. `httpx.MockTransport(handler)` to odpowiednik własnego `HttpMessageHandler` w .NET: handler dostaje `httpx.Request` i zwraca `httpx.Response`. Klienta tworzy się tak: `httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="https://ocr.test")`.
 
-## Ściąga C# → Python
+## Cheat sheet: C# → Python
 | C# | Python |
 |---|---|
 | `HttpClient` wstrzyknięty przez DI | `httpx.AsyncClient` przekazany w `__init__` |

@@ -1,5 +1,14 @@
 # Patch notes
 
+## v0.3 — Lab dostał nowy monitor
+- `quest watch` to teraz jeden ekran odświeżany w miejscu: pasek tests, lista ✓/✗ i Twój best score w tej misji. Do tego dźwięki: postęp, all green i błąd ładowania kodu (wyłączysz je przez `QUEST_MUTE=1`).
+- Syntax error albo import error pokazuje plik i linię (`orders.py:3  SyntaxError`) zamiast nazwy modułu z testami.
+- Submit ma prawdziwą nagrodę: XP nabija się na liczniku, pasek levelu rośnie, a przy awansie wyskakuje baner LEVEL UP.
+- Na biurku widać typ misji w kolorze (PORT, BUGFIX, 🚨 INCYDENT…), trudność w gwiazdkach i znacznik NOWE przy świeżych zleceniach.
+- Po submit od razu widzisz, które skille urosły, i dostajesz propozycję następnego zlecenia z szacowanym czasem.
+- Cel tygodniowy liczy tylko dni, w których naprawdę odpaliłeś kod. Samo zajrzenie do `quest` już się nie liczy.
+- Terminy programistyczne w grze są po angielsku, tak jak w ofertach pracy.
+
 ## v0.2 — Piątek, 15:00
 - Widzę, że biurko jeszcze nietknięte, więc obok raportu LINQ leży drugie zlecenie na start: **„Faktura za jedno «cześć»”** (bugfix, ok. 15 minut). Fintech TokenTill obciążył kwiaciarnię za tokeny całej firmy, a winne są cztery pułapki Pythona, w które wpada każdy, kto przychodzi z C#.
 - Nowy port **„Polly na emeryturze”**: klient OCR dla ParsePointa na `httpx` z retry, backoffem i `Retry-After`. Testy stoją na `httpx.MockTransport`, więc przy okazji zobaczysz, jak w Pythonie mockuje się HTTP bez serwera.

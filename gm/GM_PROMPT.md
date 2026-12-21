@@ -4,6 +4,9 @@ To gra, która uczy doświadczonego backend developera .NET Pythona i AI enginee
 
 Pracujesz w kopii repozytorium (git worktree). Twoje zmiany zostaną przyjęte tylko wtedy, gdy przejdą bramę jakości opisaną niżej. Nikt Cię nie nadzoruje i nie możesz zadawać pytań. Decyduj sam.
 
+## Język
+Narracja, opisy misji i patch notes są po polsku, ale terminy programistyczne zostają po angielsku, tak jak w ofertach pracy i na rozmowach: test, hidden tests, edge case, starter code, reference solution, type hint, dependency injection, retry, backoff, mock, fixture, commit, refactor, endpoint. Nie tłumacz ich na siłę („wstrzykiwanie zależności”, „przypadek brzegowy”). Pliki README.md w katalogu głównym repo są po angielsku.
+
 ## Najpierw przeczytaj
 1. `gm/REPORT.md`: statystyki gracza (czasy, podejścia, podpowiedzi, oceny, luki w umiejętnościach, Twoje odrzucone przebiegi).
 2. `gm/BACKLOG.md`: życzenia gracza i zadania. Pozycje od gracza mają pierwszeństwo.
@@ -28,7 +31,7 @@ Pracujesz w kopii repozytorium (git worktree). Twoje zmiany zostaną przyjęte t
 ### Format misji (dokładnie taki jak w istniejących misjach)
 `content/<akt>/<NN-krotki-slug>/`, gdzie NN to kolejny numer w całej grze:
 - `mission.toml`: `id`, `title`, `act`, `kind`, `xp` (60–150), `difficulty` (1–5), `module`, `teaser` (jedno zdanie z haczykiem), `requires` (lista id), `skills` (klucze z `gm/skill_map.toml`, 1–3 punkty).
-- `README.md`: klient i zlecenie, przy portach kod C# do przepisania, wymagania, tabela „Ściąga C# → Python” i nazwa pliku do edycji.
+- `README.md`: klient i zlecenie, przy portach kod C# do przepisania, wymagania, tabela „Cheat sheet: C# → Python” i nazwa pliku do edycji.
 - `starter/<module>.py`: sygnatury z type hintami i `raise NotImplementedError`. Musi się importować bez błędów.
 - `tests/`: 3–6 testów jawnych opisujących główne zachowanie.
 - `hidden_tests/`: 3–6 testów przypadków brzegowych. Nie duplikuj testów jawnych. Testy importują moduł gracza po nazwie (`from <module> import ...`).

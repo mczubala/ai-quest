@@ -40,7 +40,7 @@ JSON z frontu wygląda tak: `{"documentName": "faktura.pdf", "minConfidence": 0.
 - Pola z `fields` są normalizowane: bez spacji na brzegach, małymi literami, bez duplikatów (kolejność zostaje).
 - `ExtractionResponse.accepted(min_confidence)` zwraca listę pól z `confidence >= min_confidence`.
 
-## Ściąga C# → Python
+## Cheat sheet: C# → Python
 | C# | Python (Pydantic v2) |
 |---|---|
 | `[StringLength(200, MinimumLength=1)]` | `Annotated[str, Field(min_length=1, max_length=200)]` |

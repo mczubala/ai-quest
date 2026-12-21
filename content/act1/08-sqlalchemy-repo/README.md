@@ -58,7 +58,7 @@ public class ListingRepository(MarketDbContext db)
 - `add(title, price, seller_id) -> Listing`, `active_by_seller(seller_id) -> list[Listing]`, `deactivate(listing_id) -> None` (`KeyError`, gdy brak), `top_rated(min_reviews) -> list[tuple[str, float]]`.
 - **DBA MarketMesh patrzy:** `top_rated` ma wykonać **dokładnie jedno** zapytanie SQL (`JOIN` + `GROUP BY` + `HAVING`). Pętla po ogłoszeniach z `len(listing.reviews)` to N+1, a ukryte testy liczą zapytania.
 
-## Ściąga C# → Python
+## Cheat sheet: C# → Python
 | C# (EF Core) | Python (SQLAlchemy 2.0) |
 |---|---|
 | `DbContext` | `Session` (`with Session(engine) as session:`) |
