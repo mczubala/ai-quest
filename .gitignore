@@ -3,3 +3,4 @@ state/
 player/
 __pycache__/
 .gm-worktree/
+gm/REPORT.md

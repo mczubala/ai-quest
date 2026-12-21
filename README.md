@@ -60,6 +60,19 @@ state/          save.json, telemetry.jsonl, feedback.jsonl (dane dla mistrza gry
 player/         Twój kod
 ```
 
-## Mistrz gry (faza 1, jeszcze niepodłączony)
+## Mistrz gry
 
-Nocne zadanie (`claude -p`) czyta `state/telemetry.jsonl`, `state/feedback.jsonl`, `gm/BACKLOG.md` i `gm/skill_map.toml`, a potem dokłada nowe misje w `content/`. Zmiany są przyjmowane tylko wtedy, gdy `quest selfcheck` przechodzi, a każda trafia do `gm/CHANGELOG.md`. Mistrz gry nie dotyka `player/` ani `state/save.json`.
+Co noc (`quest gm install`, domyślnie o 3:00 przez launchd) albo ręcznie (`quest gm run`):
+
+1. Skrypt liczy raport z Twojej gry (`gm/REPORT.md`, lokalny, poza repo): czasy, podejścia, podpowiedzi, oceny i luki w umiejętnościach.
+2. W osobnym git worktree `claude -p` z instrukcją [`gm/GM_PROMPT.md`](gm/GM_PROMPT.md) dokłada misje, wykonuje życzenia z `gm/BACKLOG.md` i pisze patch notes.
+3. Bramka jakości: tylko dozwolone ścieżki, nowy wpis w `gm/CHANGELOG.md`, zielone `quest selfcheck` i `pytest tests`.
+4. Gdy wszystko przejdzie, zmiany są commitowane i scalane do `main`. Gdy nie, gałąź zostaje jako `gm-rejected/...`, a powód trafia do raportu na następną noc.
+
+Mistrz gry nie dotyka `player/` ani `state/`, nie ma dostępu do internetu i nie commituje sam.
+
+| komenda | co robi |
+|---|---|
+| `quest gm run` | jeden przebieg teraz |
+| `quest gm report` | podgląd raportu, który dostaje mistrz gry |
+| `quest gm install [--hour 3]` / `quest gm uninstall` | włącza albo wyłącza nocny harmonogram |
