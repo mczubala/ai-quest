@@ -1,0 +1,10 @@
+id = "07-httpx-retry"
+title = "Polly na emeryturze"
+act = "act1"
+kind = "port"
+xp = 110
+difficulty = 3
+module = "ocr_client"
+teaser = "Dostawca OCR ParsePointa pada co piątek o 15:00. HttpClient z Polly trzeba przenieść na httpx, zanim przyjdzie piątek."
+requires = ["04-async-whenall"]
+skills = { asyncio = 2, pytest = 1, typing = 1 }

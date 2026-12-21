@@ -1,0 +1,9 @@
+id = "06-token-ledger-bugs"
+title = "Faktura za jedno „cześć”"
+act = "act1"
+kind = "bugfix"
+xp = 70
+difficulty = 1
+module = "billing"
+teaser = "Klient fintechu napisał do czatu „cześć” i dostał fakturę za tokeny całej firmy. Cztery pułapki Pythona, 15 minut."
+skills = { python_idioms = 2 }

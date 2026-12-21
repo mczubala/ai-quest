@@ -1,0 +1,10 @@
+id = "08-sqlalchemy-repo"
+title = "DbContext wyjechał na urlop"
+act = "act1"
+kind = "port"
+xp = 120
+difficulty = 3
+module = "listings"
+teaser = "MarketMesh potrzebuje bazy ogłoszeń, a DBA grozi palcem każdemu, kto zrobi N+1. EF Core zostaje w domu, jedzie SQLAlchemy 2.0."
+requires = ["01-linq-orders"]
+skills = { sqlalchemy = 3, typing = 1 }
