@@ -27,7 +27,7 @@ uv run quest                     # status screen, patch notes, missions on your 
 uv run quest play                # takes the next mission, opens your editor, starts the live test screen
 ```
 
-Write code in the editor. Tests rerun on every save. `quest play` opens VS Code (`code`) by default. Set `QUEST_EDITOR=cursor` (or any editor command) to change it.
+Write code in the editor. Tests rerun on every save. `quest play` opens VS Code or Cursor, whichever it finds first. Set `QUEST_EDITOR=cursor` (or any editor command) to change it.
 
 When everything is green:
 
@@ -53,7 +53,7 @@ Tip: `alias quest="uv run --project /path/to/ai-quest quest"`. Set `QUEST_MUTE=1
 | `quest rate fire\|meh\|boring "..."` | feedback for the game master |
 | `quest wish "..."` | adds a wish to `gm/BACKLOG.md` |
 | `quest skills` | skill tree weighted by job offers |
-| `quest selfcheck` | quality gate: starter code must fail, the reference solution must pass |
+| `quest selfcheck` | quality gate: starter code must load and fail, the reference solution must pass |
 | `quest gm run \| report \| install \| uninstall` | game master, see below |
 
 ## Layout
@@ -82,11 +82,11 @@ player/             your code (local, git-ignored)
 Every night (`quest gm install`, 3:00 by default, via launchd) or on demand (`quest gm run`):
 
 1. The engine builds a report from your play: time per mission, attempts, hints, ratings and skill gaps (`gm/REPORT.md`, local only).
-2. In a separate git worktree, `claude -p` with [`gm/GM_PROMPT.md`](gm/GM_PROMPT.md) adds missions, works through `gm/BACKLOG.md` and writes patch notes.
-3. Quality gate: allowed paths only, a new `gm/CHANGELOG.md` entry, green `quest selfcheck` and `pytest tests`.
+2. In a separate git worktree, `claude -p --restricted` (file tools only, no shell, no web) with [`gm/GM_PROMPT.md`](gm/GM_PROMPT.md) adds missions, works through `gm/BACKLOG.md` and writes patch notes.
+3. Quality gate, run by the engine under macOS `sandbox-exec` with no network and no writes outside the worktree: allowed paths only, a new `gm/CHANGELOG.md` entry, green `quest selfcheck` and `pytest tests`. Failures go back to Claude for up to three fixes.
 4. On success the changes are committed and fast-forwarded into `main`, and a macOS notification tells you new missions are waiting. On failure nothing changes. The branch is kept as `gm-rejected/...` and the reason goes into the next night's report.
 
-The game master never touches `player/` or `state/`, has no web access and never commits on its own.
+While it works, the game master cannot reach `player/` or `state/`, run commands or commit. Installing dependencies is the one step with network access. Once merged, its missions and engine changes run like any other code in the repo, so skim the diff if you want to be sure (`git log -p --author="AI Quest Game Master"`).
 
 ## Roadmap
 

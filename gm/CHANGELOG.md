@@ -1,5 +1,10 @@
 # Patch notes
 
+## v0.5 — Mistrz gry w piaskownicy
+- Mistrz gry nie ma już dostępu do terminala, `player/` ani `state/`. Pisze pliki, a silnik testuje je w sandboxie i odsyła do poprawki, gdy coś jest czerwone.
+- Powiadomienia na Macu naprawdę działają. Dostaniesz je też wtedy, gdy nocny przebieg się nie uda.
+- `quest play` znajduje VS Code i Cursora bez dodatkowej konfiguracji.
+
 ## v0.4 — Zero wymówek
 - `quest play` to jedna komenda na start: bierze następne zlecenie, otwiera edytor i odpala live tests. Od „nie chce mi się” do pierwszej linijki kodu dzieli Cię jedno polecenie.
 - Gdy mistrz gry w nocy dorzuci zlecenia, rano dostaniesz powiadomienie na Macu.

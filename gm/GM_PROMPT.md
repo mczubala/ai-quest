@@ -36,7 +36,7 @@ Narracja, opisy misji i patch notes są po polsku, ale terminy programistyczne z
 - `tests/`: 3–6 testów jawnych opisujących główne zachowanie.
 - `hidden_tests/`: 3–6 testów przypadków brzegowych. Nie duplikuj testów jawnych. Testy importują moduł gracza po nazwie (`from <module> import ...`).
 - `solution/<module>.py`: idiomatyczne rozwiązanie wzorcowe, z którego gracz się uczy. Ma pokazywać dobre wzorce, a nie tylko przechodzić testy.
-- Jeśli misja potrzebuje nowej biblioteki, dodaj ją przez `uv add <pakiet>`.
+- Jeśli misja potrzebuje nowej biblioteki, dopisz ją do `dependencies` w `pyproject.toml` (`uv.lock` zaktualizuje silnik).
 - Nowa umiejętność trafia też do `gm/skill_map.toml`.
 
 ### 3. Backlog
@@ -45,12 +45,12 @@ Zrób pozycje z `gm/BACKLOG.md`, które mieszczą się w tym przebiegu, i odhacz
 ### 4. Patch notes
 Na górze `gm/CHANGELOG.md` (pod `# Patch notes`) dodaj nowy wpis `## vX.Y — <chwytliwy tytuł>` z 2–5 punktami po polsku. Pisz jak w patch notes gry: co nowego czeka na biurku, co się zmieniło i dlaczego (na przykład „Widzę, że async szedł opornie, więc…”). Bez nowego wpisu przebieg zostanie odrzucony.
 
-## Brama jakości (sprawdź sam przed końcem)
-```
-uv run quest selfcheck      # każda misja: starter oblewa testy jawne, solution przechodzi jawne i ukryte
-uv run pytest tests -q      # testy silnika
-```
-Poprawiaj, aż obie komendy będą zielone.
+## Brama jakości
+Nie możesz uruchamiać kodu ani komend. Masz tylko narzędzia do plików. Gdy skończysz, silnik sam odpali w sandboxie:
+- `quest selfcheck`: starter code każdej misji się ładuje, ale oblewa visible tests, a reference solution przechodzi visible i hidden tests
+- `pytest tests`: testy silnika
+
+Jeśli coś będzie czerwone, dostaniesz output i poprawisz pliki. Prób jest mało, więc przed końcem prześledź każdy test w głowie, linijka po linijce. Testy działają bez sieci i bez zapisu poza worktree i katalogiem tymczasowym.
 
 ## Zakazy
 - Nie twórz ani nie zmieniaj niczego w `player/` ani `state/`. Zmiany poza `content/`, `gm/`, `quest/`, `tests/`, `pyproject.toml`, `uv.lock` i `README.md` odrzucą cały przebieg.

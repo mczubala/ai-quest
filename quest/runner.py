@@ -40,6 +40,10 @@ class TestRun:
         return [c for c in self.cases if not c.ok]
 
     @property
+    def loads(self) -> bool:
+        return self.total > 0 and all(c.name != LOAD_ERROR for c in self.cases)
+
+    @property
     def green(self) -> bool:
         return self.total > 0 and self.passed == self.total
 

@@ -3,10 +3,13 @@
 import argparse
 import os
 import random
+import shlex
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
+from pathlib import Path
 
 from rich.markdown import Markdown
 from rich.panel import Panel
@@ -103,15 +106,24 @@ def next_mission(save: Save, missions: dict[str, Mission]) -> Mission | None:
     return candidates[0] if candidates else None
 
 
+def editor_command() -> list[str]:
+    """QUEST_EDITOR wins; then VS Code or Cursor, also when their shell command is not installed; then TextEdit."""
+    if custom := os.environ.get("QUEST_EDITOR"):
+        return shlex.split(custom)
+    for name, app in (("code", "Visual Studio Code"), ("cursor", "Cursor")):
+        bundled = Path(f"/Applications/{app}.app/Contents/Resources/app/bin/{name}")
+        if found := shutil.which(name) or (str(bundled) if bundled.exists() else None):
+            return [found]
+    return ["open", "-t"]
+
+
 def _open_in_editor(m: Mission) -> None:
-    """QUEST_EDITOR (e.g. "cursor", "pycharm") wins; then VS Code; then the macOS default app."""
-    file = workdir(m) / f"{m.module}.py"
-    editor = os.environ.get("QUEST_EDITOR") or ("code" if shutil.which("code") else None)
-    cmd = [editor, str(workdir(m)), str(file), str(m.readme)] if editor else ["open", str(file)]
+    file, editor = workdir(m) / f"{m.module}.py", editor_command()
+    targets = [file] if editor[0] == "open" else [workdir(m), m.readme, file]
     try:
-        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except FileNotFoundError:
-        console.print(f"[yellow]Nie udało się otworzyć edytora ({cmd[0]}). Otwórz ręcznie: player/{m.id}/{m.module}.py[/]")
+        subprocess.Popen([*editor, *map(str, targets)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        console.print(f"[yellow]Nie udało się otworzyć edytora ({editor[0]}). Otwórz ręcznie: player/{m.id}/{m.module}.py[/]")
 
 
 def cmd_play(args) -> None:
@@ -299,16 +311,21 @@ def cmd_skills(args) -> None:
 
 
 def cmd_selfcheck(args) -> None:
-    """Quality gate: starter must fail, reference solution must pass visible + hidden tests."""
+    """Quality gate: starter must load but fail, reference solution must pass visible + hidden tests."""
+    def check(m: Mission):
+        return m, run_tests(m.starter, [m.tests]), run_tests(m.solution, [m.tests, m.hidden_tests])
+
     ok = True
-    for m in load_all().values():
-        starter = run_tests(m.starter, [m.tests])
-        solution = run_tests(m.solution, [m.tests, m.hidden_tests])
-        good = not starter.green and solution.green
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(check, load_all().values()))
+    for m, starter, solution in results:
+        good = starter.loads and not starter.green and solution.green
         ok &= good
         mark = "[green]OK[/]" if good else "[red]FAIL[/]"
         console.print(f"{mark} {m.id}: starter {starter.passed}/{starter.total}, "
                       f"solution {solution.passed}/{solution.total}")
+        if not starter.loads:
+            console.print(f"    [red]✗[/] starter code się nie ładuje: {starter.failures[0].message if starter.failures else starter.crash[-500:]}")
         if not solution.green:
             for f in solution.failures:
                 console.print(f"    [red]✗[/] {f.name}: {f.message[:200]}")

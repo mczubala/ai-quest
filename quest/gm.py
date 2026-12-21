@@ -4,20 +4,25 @@ Flow of `quest gm run`:
   1. commit player wishes in gm/BACKLOG.md, refuse if other tracked files are dirty
   2. git worktree on a fresh branch gm/<timestamp>
   3. write gm/REPORT.md (player stats, deterministic) into the worktree
-  4. `claude -p` with gm/GM_PROMPT.md, edits limited to the worktree
-  5. gate: allowed paths only, new CHANGELOG entry, `quest selfcheck` and engine tests green
+  4. `claude -p --restricted` with gm/GM_PROMPT.md: file tools only, confined to the worktree, no shell
+  5. gate, run by the engine in a sandbox: allowed paths only, new CHANGELOG entry, `quest selfcheck`, engine tests
+     red -> the output goes back to Claude, up to MAX_ROUNDS
   6. pass -> commit + fast-forward main; fail -> branch kept for inspection, reason logged
 """
 
+import fcntl
 import json
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
+import uuid
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import state
+from . import sandbox, state
 from .missions import ROOT, Mission, load_all
 from .state import Save
 
@@ -28,6 +33,7 @@ ALLOWED = ("content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "
 GM_IDENTITY = ["-c", "user.name=AI Quest Game Master", "-c", "user.email=gm@ai-quest.local"]
 PLIST = Path.home() / "Library/LaunchAgents/com.aiquest.gm.plist"
 CLAUDE_TIMEOUT = 40 * 60
+MAX_ROUNDS = 4
 
 
 class GateFailed(Exception):
@@ -133,21 +139,69 @@ def _changed_paths(wt: Path) -> list[str]:
 
 
 def _gate(wt: Path, changelog_before: str) -> list[str]:
-    changed = _changed_paths(wt)
-    if not changed:
-        raise GateFailed("Mistrz gry nic nie zmienił.")
-    illegal = [p for p in changed if not p.startswith(ALLOWED)]
-    if illegal:
-        raise GateFailed(f"Zmiany poza dozwolonymi ścieżkami: {illegal}")
+    _check_paths(_changed_paths(wt))
     newest = next((l for l in (wt / "gm/CHANGELOG.md").read_text().splitlines() if l.startswith("## ")), "")
     if newest == changelog_before:
         raise GateFailed("Brak nowego wpisu w gm/CHANGELOG.md.")
-    uv = shutil.which("uv") or "uv"
-    for cmd in ([uv, "sync", "-q"], [uv, "run", "quest", "selfcheck"], [uv, "run", "pytest", "tests", "-q"]):
-        out = subprocess.run(cmd, cwd=wt, capture_output=True, text=True, timeout=900)
-        if out.returncode != 0:
-            raise GateFailed(f"{' '.join(cmd[1:])} nie przeszło:\n{(out.stdout + out.stderr)[-3000:]}")
+    _sandboxed([shutil.which("uv") or "uv", "sync", "-q"], wt, network=True)
+    _sandboxed([".venv/bin/quest", "selfcheck"], wt)
+    _sandboxed([".venv/bin/python", "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"], wt)
+    changed = _changed_paths(wt)  # again: uv sync may have updated uv.lock
+    _check_paths(changed)
     return changed
+
+
+def _check_paths(changed: list[str]) -> None:
+    if not changed:
+        raise GateFailed("Mistrz gry nic nie zmienił.")
+    if illegal := [p for p in changed if not p.startswith(ALLOWED)]:
+        raise GateFailed(f"Zmiany poza dozwolonymi ścieżkami: {illegal}")
+
+
+def _sandboxed(cmd: list[str], wt: Path, network: bool = False) -> None:
+    out = sandbox.run(cmd, wt, network=network)
+    if out.returncode != 0:
+        raise GateFailed(f"{' '.join(cmd)} nie przeszło:\n{(out.stdout + out.stderr)[-3000:]}")
+
+
+def _ask_claude(prompt: str, session: list[str], transcript: Path) -> None:
+    """--restricted drops Bash and WebFetch, ignores user settings and confines file tools to the worktree."""
+    out = subprocess.run(
+        ["claude", "-p", prompt, *session, "--restricted", "--strict-mcp-config",
+         "--tools", "Read,Write,Edit,Glob,Grep", "--permission-mode", "acceptEdits"],
+        cwd=WORKTREE, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=CLAUDE_TIMEOUT,
+    )
+    with transcript.open("a") as f:
+        f.write(f"{out.stdout}\n\n--- stderr ---\n{out.stderr}\n")
+    if out.returncode != 0:
+        raise RuntimeError(f"claude -p zakończył się kodem {out.returncode}: {(out.stderr or out.stdout)[-500:]}")
+
+
+def _improve(changelog_before: str, transcript: Path) -> list[str]:
+    session = str(uuid.uuid4())
+    _ask_claude((ROOT / "gm/GM_PROMPT.md").read_text(), ["--session-id", session], transcript)
+    for attempt in range(1, MAX_ROUNDS + 1):
+        try:
+            return _gate(WORKTREE, changelog_before)
+        except GateFailed as exc:
+            if attempt == MAX_ROUNDS:
+                raise
+            print(f"🔧 Quality gate czerwony, poprawka {attempt}/{MAX_ROUNDS - 1}...")
+            _ask_claude(f"Quality gate nie przeszedł. Popraw pliki.\n\n{exc}", ["--resume", session], transcript)
+    raise AssertionError("unreachable")
+
+
+@contextmanager
+def _lock():
+    """The OS drops the lock when the process dies, so a crash or shutdown never blocks the next night."""
+    state.STATE.mkdir(exist_ok=True)
+    with LOCK.open("w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+        else:
+            yield True
 
 
 def _cleanup_worktree() -> None:
@@ -164,11 +218,14 @@ def _log_run(**entry) -> None:
 
 
 def run() -> int:
-    state.STATE.mkdir(exist_ok=True)
-    if LOCK.exists():
-        print("Mistrz gry już pracuje (state/gm.lock).")
-        return 1
-    LOCK.write_text(str(os.getpid()))
+    with _lock() as acquired:
+        if not acquired:
+            print("Mistrz gry już pracuje.")
+            return 1
+        return _run()
+
+
+def _run() -> int:
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     branch = f"gm/{stamp}"
     transcript = state.STATE / "gm_logs" / f"{stamp}.md"
@@ -181,18 +238,7 @@ def run() -> int:
         changelog_before = next(l for l in (WORKTREE / "gm/CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
 
         print(f"🎲 Mistrz gry pracuje na gałęzi {branch}... (log: {transcript.relative_to(ROOT)})")
-        prompt = (ROOT / "gm/GM_PROMPT.md").read_text()
-        out = subprocess.run(
-            ["claude", "-p", prompt, "--permission-mode", "acceptEdits",
-             "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(uv run:*),Bash(uv sync:*),Bash(uv add:*),Bash(ls:*)",
-             "--disallowedTools", "WebFetch,WebSearch"],
-            cwd=WORKTREE, capture_output=True, text=True, timeout=CLAUDE_TIMEOUT,
-        )
-        transcript.write_text(out.stdout + "\n\n--- stderr ---\n" + out.stderr)
-        if out.returncode != 0:
-            raise GateFailed(f"claude -p zakończył się kodem {out.returncode}: {out.stderr[-500:]}")
-
-        changed = _gate(WORKTREE, changelog_before)
+        changed = _improve(changelog_before, transcript)
         git(*GM_IDENTITY, "commit", "-q", "-m", _commit_message(changed, stamp), cwd=WORKTREE)
         git("merge", "--ff-only", branch)
         subprocess.run([shutil.which("uv") or "uv", "sync", "-q"], cwd=ROOT)
@@ -201,10 +247,10 @@ def run() -> int:
         _log_run(result="merged", branch=branch, changed=changed)
         print(f"✅ Przyjęte: {len(changed)} plików. Zobacz patch notes: quest")
         missions = len(_new_missions(changed))
-        notify("🧪 AI Quest", f"{missions} nowe zlecenia na biurku. Patch notes czekają: quest play" if missions
-               else "Mistrz gry podrasował grę. Patch notes czekają: quest play")
+        notify("🧪 AI Quest", f"Nowe zlecenia na biurku: {missions}. Start: quest play" if missions
+               else "Mistrz gry podrasował grę. Start: quest play")
         return 0
-    except (GateFailed, RuntimeError, subprocess.TimeoutExpired) as exc:
+    except (GateFailed, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
         if WORKTREE.exists() and git("status", "--porcelain", cwd=WORKTREE, check=False):
             git("add", "-A", cwd=WORKTREE, check=False)
             git(*GM_IDENTITY, "commit", "-q", "-m", f"Rejected game master run {stamp}", cwd=WORKTREE, check=False)
@@ -215,9 +261,8 @@ def run() -> int:
         _log_run(result="rejected", branch=branch, reason=str(exc)[:4000])
         _append_rejection(stamp, branch, str(exc))
         print(f"❌ Odrzucone: {exc}")
+        notify("🧪 AI Quest", "Mistrz gry dziś nie dał rady. Powód: state/gm_rejections.md")
         return 1
-    finally:
-        LOCK.unlink(missing_ok=True)
 
 
 def _new_missions(changed: list[str]) -> list[str]:
@@ -235,8 +280,16 @@ def notify(title: str, message: str) -> None:
     """macOS notification so the game calls the player back, instead of waiting to be remembered."""
     if sys.platform != "darwin" or os.environ.get("QUEST_MUTE"):
         return
-    script = f'display notification {json.dumps(message)} with title {json.dumps(title)} sound name "Glass"'
-    subprocess.run(["osascript", "-e", script], capture_output=True)
+    out = subprocess.run(["osascript", "-e", _notification_script(title, message)], capture_output=True, text=True)
+    if out.returncode != 0:
+        print(f"⚠️  Powiadomienie nie wyszło: {out.stderr.strip()}")
+
+
+def _notification_script(title: str, message: str) -> str:
+    def quoted(text: str) -> str:
+        return json.dumps(text, ensure_ascii=False)  # AppleScript does not know \\uXXXX escapes
+
+    return f'display notification {quoted(message)} with title {quoted(title)} sound name "Glass"'
 
 
 def _append_rejection(stamp: str, branch: str, reason: str) -> None:
@@ -252,21 +305,16 @@ def install(hour: int) -> None:
     path = os.pathsep.join([str(Path(uv).parent), str(Path(shutil.which("claude") or "/opt/homebrew/bin/claude").parent),
                             "/usr/local/bin", "/usr/bin", "/bin"])
     PLIST.parent.mkdir(parents=True, exist_ok=True)
-    PLIST.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>Label</key><string>com.aiquest.gm</string>
-  <key>ProgramArguments</key><array>
-    <string>{uv}</string><string>run</string><string>--project</string><string>{ROOT}</string>
-    <string>quest</string><string>gm</string><string>run</string>
-  </array>
-  <key>WorkingDirectory</key><string>{ROOT}</string>
-  <key>EnvironmentVariables</key><dict><key>PATH</key><string>{path}</string></dict>
-  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>{hour}</integer><key>Minute</key><integer>0</integer></dict>
-  <key>StandardOutPath</key><string>{state.STATE / 'gm_launchd.log'}</string>
-  <key>StandardErrorPath</key><string>{state.STATE / 'gm_launchd.log'}</string>
-</dict></plist>
-""")
+    log = str(state.STATE / "gm_launchd.log")
+    PLIST.write_bytes(plistlib.dumps({
+        "Label": "com.aiquest.gm",
+        "ProgramArguments": [uv, "run", "--project", str(ROOT), "quest", "gm", "run"],
+        "WorkingDirectory": str(ROOT),
+        "EnvironmentVariables": {"PATH": path},
+        "StartCalendarInterval": {"Hour": hour, "Minute": 0},
+        "StandardOutPath": log,
+        "StandardErrorPath": log,
+    }))
     state.STATE.mkdir(exist_ok=True)
     domain = f"gui/{os.getuid()}"
     subprocess.run(["launchctl", "bootout", domain, str(PLIST)], capture_output=True)
