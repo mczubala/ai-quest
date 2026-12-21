@@ -176,7 +176,7 @@ def run() -> int:
     try:
         _prepare_main()
         _cleanup_worktree()
-        git("worktree", "add", "-b", branch, str(WORKTREE), "HEAD")
+        git("worktree", "add", "-B", branch, str(WORKTREE), "HEAD")
         (WORKTREE / "gm/REPORT.md").write_text(build_report())
         changelog_before = next(l for l in (WORKTREE / "gm/CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
 
@@ -206,6 +206,9 @@ def run() -> int:
             git("add", "-A", cwd=WORKTREE, check=False)
             git(*GM_IDENTITY, "commit", "-q", "-m", f"Odrzucone: {stamp}", cwd=WORKTREE, check=False)
         _cleanup_worktree()
+        if git("branch", "--list", branch):
+            git("branch", "-M", branch, f"gm-rejected/{stamp}", check=False)
+            branch = f"gm-rejected/{stamp}"
         _log_run(result="rejected", branch=branch, reason=str(exc)[:4000])
         _append_rejection(stamp, branch, str(exc))
         print(f"❌ Odrzucone: {exc}")
