@@ -4,49 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="quest-token" content="{{TOKEN}}">
-<title>Fabryka Pythona</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏭</text></svg>">
+<title>Zakład 9</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%2316231f'/><circle cx='16' cy='16' r='7' fill='%23ffb04a'/></svg>">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
-  <h1>Fabryka Pythona</h1>
+  <h1>Zakład 9</h1>
   <nav id="line" aria-label="Maszyny"></nav>
-  <div class="money">
-    <button id="shop-open" class="coins"><span class="coin"></span><b id="coins">0</b><small id="rate"></small></button>
-    <button id="sound" class="round" aria-label="Dźwięk">♪</button>
-  </div>
+  <button id="shop-open" class="energy"><b id="coins">0</b> kWh <small id="rate"></small></button>
+  <button id="sound">Dźwięk</button>
 </header>
 <main>
   <section class="stage">
-    <div class="goal"><h2 id="title"></h2><p id="goal"></p></div>
-    <canvas id="factory" width="1000" height="600" aria-label="Taśma z dokumentami, maszyna i skrzynki"></canvas>
+    <div class="goal"><div><h2 id="title"></h2><p id="goal"></p></div><p id="heat" class="heat" hidden></p></div>
+    <canvas id="factory" aria-label="Hala: taśma z dokumentami, maszyna i skrzynki"></canvas>
+    <div class="tape">
+      <button id="back" aria-label="Poprzedni krok kodu">◀</button>
+      <button id="toggle">Odtwórz</button>
+      <button id="forward" aria-label="Następny krok kodu">▶</button>
+      <div class="track"><div id="marks"></div><input id="time" type="range" min="0" max="1000" value="0" aria-label="Cofnij czas"></div>
+    </div>
     <p id="say" class="say" role="status" aria-live="polite"></p>
   </section>
   <section class="desk">
     <div class="lesson"><h3 id="learned"></h3><p id="lesson"></p>
-      <div class="tabs"><button data-tab="example" class="on">Przykład</button><button data-tab="csharp">U Ciebie w C#</button></div>
+      <div class="tabs"><button data-tab="example">Przykład</button><button data-tab="csharp">To samo w C#</button><button data-tab="log">Dziennik</button></div>
       <pre id="example"></pre></div>
-    <div class="editor"><pre id="paint" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Kod maszyny"></textarea></div>
-    <p id="explain" class="explain"></p>
+    <div class="editor"><div id="paint" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Kod maszyny"></textarea></div>
+    <div id="explain" class="explain"></div>
     <div class="actions">
-      <button id="run" class="go">▶ Uruchom</button>
+      <button id="run" class="go">Uruchom</button>
       <button id="hint">Podpowiedź</button>
       <button id="reset">Od nowa</button>
+      <button id="hard" class="danger">Tryb awaryjny</button>
     </div>
     <pre id="printed" class="printed" hidden></pre>
+    <dialog id="win" aria-labelledby="win-title">
+      <div class="marks" id="stars"></div>
+      <h2 id="win-title"></h2>
+      <p id="win-skill"></p>
+      <ul id="win-why"></ul>
+      <blockquote id="win-log"></blockquote>
+      <div class="actions"><button id="next" class="go">Następna maszyna</button><button id="stay">Zostań tutaj</button></div>
+      <div class="rate"><span>Jak było?</span><button data-rate="fire">Mocne</button><button data-rate="meh">Może być</button><button data-rate="boring">Nuda</button></div>
+    </dialog>
   </section>
 </main>
-<dialog id="win">
-  <div class="stars" id="stars"></div>
-  <h2 id="win-title"></h2>
-  <p id="win-skill"></p>
-  <p id="win-coins" class="win-coins"></p>
-  <ul id="win-why"></ul>
-  <div class="rate"><span>Jak było?</span><button data-rate="fire">Super</button><button data-rate="meh">Może być</button><button data-rate="boring">Nuda</button></div>
-  <div class="actions"><button id="next" class="go">Następna maszyna</button><button id="stay">Zostań tutaj</button></div>
-</dialog>
-<dialog id="shop"><h2>Sklep</h2><p>Każda rzecz stoi potem w hali i zwiększa zarobki maszyn o 25%.</p><div id="goods"></div><div class="actions"><button id="shop-close">Zamknij</button></div></dialog>
+<dialog id="shop" aria-labelledby="shop-title"><h2 id="shop-title">Rozdzielnia</h2><p>Energią z naprawionych maszyn włączasz kolejne części zakładu. Każda zwiększa produkcję o 25%.</p><div id="goods"></div><div class="actions"><button id="shop-close">Zamknij</button></div></dialog>
 <script src="/explain.js"></script>
 <script src="/factory.js"></script>
 <script src="/game.js"></script>

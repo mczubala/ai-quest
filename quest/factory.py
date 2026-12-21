@@ -8,7 +8,7 @@ from typing import Any, NamedTuple
 class Doc(NamedTuple):
     value: Any  # what the player's function receives
     label: str  # what is written under the document on the belt
-    kind: str  # picture: invoice, contract, receipt, spam, chunk, poison, email...
+    kind: str  # picture: invoice, contract, receipt, spam, chunk, poison, email, tape, meter, photo, unknown
     expected: str  # the bin it belongs to
 
 

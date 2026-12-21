@@ -1,5 +1,11 @@
 # Patch notes
 
+## v2.0 — Zakład 9
+- Nowy świat: nocna zmiana w podziemnym zakładzie danych. Za każdą naprawę odzyskujesz wpis z dziennika poprzedniego operatora.
+- Cofanie czasu. Przewijasz przebieg i widzisz, którą linię Python wykonał i co było w zmiennych. Po porażce gra sama zatrzymuje się na chwili błędu.
+- Tryb awaryjny na naprawionych maszynach: 90 sekund, jedna próba, zero pomocy. Wygrana daje 300 kWh, porażka zabiera 25.
+- Energia zamiast monet. W rozdzielni włączasz kolejne części zakładu, a naprawione maszyny pracują na galerii.
+
 ## v1.0 — Fabryka Pythona
 - Gra jest teraz graficzna i działa w jednym oknie przeglądarki. `uv run quest`, klikasz Uruchom i patrzysz, co się psuje.
 - 12 krótkich poziomów od zera: od `return` i `elif` do progu modelu AI, RAG, retry, prompt injection i async. Jeden poziom to jedna nowa rzecz i 1–3 zmienione linie.

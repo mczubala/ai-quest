@@ -1,6 +1,6 @@
-# 🏭 Fabryka Pythona (AI Quest)
+# Zakład 9 (AI Quest)
 
-A small graphical game that teaches Python and AI engineering from zero. Documents ride a conveyor belt into a machine, and a few lines of Python decide which box they land in. The machine is broken. You fix the code, press Run and watch what happens.
+A graphical game that teaches Python and AI engineering from zero. You work the night shift in an underground data plant that was shut down in 1994 and is somehow still running. Documents ride a belt into a machine, and a few lines of Python decide where they end up. The machine is broken. You fix the code, press Run and watch what happens.
 
 It is written for a .NET developer who wants to become an AI Engineer, so every level also shows the same idea in C#. The game text is in Polish. Programming terms stay in English, the way job offers use them.
 
@@ -18,9 +18,12 @@ The game opens in your browser at `http://localhost:8421`. Keep the terminal win
 
 1. Press **Uruchom** (Run) and see what goes wrong.
 2. Change the code. Click any line to read what it does in plain Polish.
-3. Press **Uruchom** again. Fixed machines earn coins, even while you are away. Spend them in the shop.
+3. After a mistake, time rewinds to the line that decided it. Drag the timeline or use the arrow keys to step through your code and see every variable.
+4. Press **Uruchom** again. Each fixed machine recovers a diary entry left by the previous operator and produces energy, even while you are away. Spend it on switching on more of the plant.
 
-Each level teaches one new thing and needs one to three changed lines. The first twelve go from `return` and `elif` to a model threshold, RAG retrieval, retries, prompt injection and `asyncio.gather`. Stars: fix it, fix it without looking at the solution, fix it in few lines.
+Fixed machines unlock **Tryb awaryjny** (emergency mode): the fault comes back, and you have 90 seconds, one attempt and no help.
+
+Each level teaches one new thing and needs one to three changed lines. The first twelve go from `return` and `elif` to a model threshold, RAG retrieval, retries, prompt injection and `asyncio.gather`. Each is rated out of three: fix it, fix it without looking at the solution, fix it in few lines.
 
 ## The game master
 
@@ -37,17 +40,17 @@ Once merged, its levels and engine changes run like any other code in the repo. 
 
 ```
 levels/<NN-slug>/
-    level.toml      goal, lesson, example, hints, bins, skills
+    level.toml      goal, lesson, example, hints, diary entry, bins, skills
     code.py         the broken machine the player starts with
     solution.py     the simplest fix, its length sets the third star
     world.py        feeds documents to the player's function and reports each trip
 quest/
     server.py       local web server, answers only its own page on this computer
-    game.py         stars, coins, shop, save file
+    game.py         rating, energy, emergency mode, save file
     levels.py       loads levels and runs player code in a separate process
-    play_level.py   that process: player code in, one JSON report out
+    play_level.py   that process: runs player code and records every line it executes
     factory.py      helpers for world.py
-    web/            the page: canvas scene, editor, line explanations
+    web/            the page: canvas hall, timeline, editor, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)

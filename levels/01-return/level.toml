@@ -1,6 +1,7 @@
-title = "Wszystko w koszu"
-goal = "Faktury mają trafić do archiwum, a nie do kosza."
-fail_tip = "Faktura wpadła do kosza. Zmień \"trash\" na \"archive\" i uruchom jeszcze raz."
+title = "Wszystko do pieca"
+goal = "Faktury mają trafić do archiwum. Maszyna pali wszystkie."
+log = "Zakład zamknięto w 1994 roku. Taśma jest ciepła. Coś ciągle tu pracuje."
+fail_tip = "Faktura poszła do pieca. Zmień \"trash\" na \"archive\" i uruchom jeszcze raz."
 hint = "return \"archive\""
 learned = "funkcja i return"
 lesson = "Funkcja to maszyna. Coś do niej wpada (doc), a to, co stoi po return, wypada. Tutaj wypada nazwa skrzynki."
@@ -17,7 +18,7 @@ string Sort(string doc)
 
 [bins]
 archive = "Archiwum"
-trash = "Kosz"
+trash = "Piec"
 
 [skills]
 python_idioms = 1

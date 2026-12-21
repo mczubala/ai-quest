@@ -18,6 +18,7 @@ ACTIONS = {
     "state": lambda b: game.view(),
     "preview": lambda b: game.preview(b["level"]),
     "run": lambda b: game.play(b["level"], b["code"]),
+    "hard": lambda b: game.play_hard(b["level"], b["code"]),
     "peek": lambda b: game.peek(b["level"]),
     "buy": lambda b: game.buy(b["item"]),
     "rate": lambda b: game.rate(b["level"], b["rating"]),
@@ -84,7 +85,7 @@ def serve(port: int = PORT, browser: bool = True) -> None:
         if browser:
             webbrowser.open(url)
         return
-    print(f"🏭 Fabryka działa: {url}\n   Zostaw to okno otwarte. Ctrl+C zamyka grę.", flush=True)
+    print(f"Zakład 9 działa: {url}\n   Zostaw to okno otwarte. Ctrl+C zamyka grę.", flush=True)
     if browser:
         webbrowser.open(url)
     server.serve_forever()

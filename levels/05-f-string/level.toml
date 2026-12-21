@@ -1,5 +1,6 @@
-title = "Drukarka etykiet"
-goal = "Każda paczka ma dostać etykietę z imieniem, na przykład Ola-2026."
+title = "Przepustki"
+goal = "Każda osoba ma dostać przepustkę z imieniem, na przykład Ola-2026."
+log = "Wśród przepustek na 2026 rok jest jedna bez zdjęcia. Numer stanowiska: Twój."
 fail_tip = "Na każdej etykiecie jest słowo „name” zamiast imienia. Weź name w klamry, tak jak year."
 hint = "return f\"{name}-{year}\""
 learned = "f-string"

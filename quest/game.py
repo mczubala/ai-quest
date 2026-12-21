@@ -1,4 +1,4 @@
-"""Factory progress and economy: stars, coins, machines that keep earning, and the shop."""
+"""Factory progress and economy: stars, coins, machines that keep earning, the shop and emergency mode."""
 
 import json
 import time
@@ -13,8 +13,10 @@ COINS_PER_STAR = 100
 COINS_PER_STAR_HOUR = 12
 OFFLINE_CAP_HOURS = 8
 SHOP_BONUS = 0.25
-SHOP = {"cat": ("Kot", 150), "plant": ("Monstera", 400), "coffee": ("Ekspres", 800),
-        "neon": ("Neon", 1500), "robot": ("Robot", 3000), "rocket": ("Rakieta", 6000)}
+HARD_PRIZE = 300
+HARD_PENALTY = 25
+SHOP = {"lamps": ("Oświetlenie hali", 150), "fan": ("Wentylacja", 400), "tapes": ("Ściana taśm", 800),
+        "cat": ("Miska dla kota", 1500), "radio": ("Nasłuch radiowy", 3000), "reactor": ("To pod podłogą", 6000)}
 
 
 class Refused(Exception):
@@ -27,6 +29,7 @@ class LevelSave:
     runs: int = 0
     stars: int = 0
     peeked: bool = False
+    hard: bool = False  # also fixed in emergency mode
 
 
 @dataclass
@@ -53,7 +56,7 @@ class Game:
 
     @property
     def per_hour(self) -> float:
-        stars = sum(s.stars for s in self.levels.values())
+        stars = sum(s.stars + s.hard for s in self.levels.values())
         return stars * COINS_PER_STAR_HOUR * (1 + SHOP_BONUS * len(self.shop))
 
     def collect(self) -> float:
@@ -91,11 +94,11 @@ def view() -> dict:
 
 
 def _level_view(lv: Level, saved: LevelSave, is_open: bool) -> dict:
-    base = {"id": lv.id, "title": lv.title, "learned": lv.learned, "stars": saved.stars, "open": is_open}
+    base = {"id": lv.id, "title": lv.title, "learned": lv.learned, "stars": saved.stars, "hard": saved.hard, "open": is_open}
     if not is_open:
         return base
     return base | {"goal": lv.goal, "fail_tip": lv.fail_tip, "hint": lv.hint, "lesson": lv.lesson, "example": lv.example,
-                   "csharp": lv.csharp,
+                   "csharp": lv.csharp, "log": lv.log if saved.stars else "",
                    "bins": lv.bins, "starter": lv.code, "code": saved.code or lv.code, "runs": saved.runs, "par": lv.par}
 
 
@@ -126,6 +129,24 @@ def play(level_id: str, code: str) -> dict:
     return report
 
 
+def play_hard(level_id: str, code: str) -> dict:
+    """Emergency mode: a fixed machine breaks again. No help on the page, failures cost energy, one prize per level."""
+    game, levels = Game.load(), load_levels()
+    level, saved = _open_level(game, levels, level_id)
+    if not saved.stars:
+        raise Refused("Najpierw napraw tę maszynę w zwykłym trybie.")
+    report = run_level(level, code)
+    game.collect()
+    change = -HARD_PENALTY if not report["passed"] else 0 if saved.hard else HARD_PRIZE
+    saved.hard = saved.hard or report["passed"]
+    change = max(change, -int(game.coins))
+    game.coins += change
+    report["coins"] = change
+    game.store()
+    state.log("level_hard", level=level_id, passed=report["passed"])
+    return report
+
+
 def peek(level_id: str) -> dict:
     game, levels = Game.load(), load_levels()
     level, saved = _open_level(game, levels, level_id)
@@ -139,9 +160,9 @@ def buy(item: str) -> dict:
     game = Game.load()
     game.collect()
     if item not in SHOP or item in game.shop:
-        raise Refused("Tego nie da się kupić.")
+        raise Refused("Tego nie da się włączyć.")
     if game.coins < SHOP[item][1]:
-        raise Refused("Za mało monet.")
+        raise Refused("Za mało energii.")
     game.coins -= SHOP[item][1]
     game.shop.append(item)
     game.store()

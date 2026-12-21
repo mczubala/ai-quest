@@ -1,7 +1,7 @@
 from quest.factory import Doc, Result, trip
 
 FAILS = {"a": 0, "b": 1, "c": 0, "d": 2, "e": 1, "f": 0}  # how many times the API drops each document
-DOCS = [Doc(name, f"plik {name.upper()}", "contract", "done") for name in FAILS]
+DOCS = [Doc(name, f"taśma {name.upper()}", "tape", "done") for name in FAILS]
 calls = dict.fromkeys(FAILS, 0)
 
 

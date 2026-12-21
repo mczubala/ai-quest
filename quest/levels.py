@@ -23,6 +23,7 @@ class Level:
     goal: str  # one sentence: what should happen
     fail_tip: str  # shown after the second failed run, or on demand (right away on the first level)
     hint: str  # names the construct, shown on demand
+    log: str  # diary entry the player recovers by fixing this machine
     learned: str  # name of the new skill
     lesson: str  # plain explanation of the one new thing
     example: str  # shows it on different data, so it does not give the answer away
@@ -58,7 +59,7 @@ def code_lines(code: str) -> int:
 
 def failure(text: str, line: int | None = None) -> dict:
     return {"events": [], "passed": False, "good": 0, "message": "", "meter": {}, "printed": "",
-            "error": {"line": line, "text": text}}
+            "error": {"line": line, "text": text}, "steps": []}
 
 
 def run_level(level: Level, code: str) -> dict:
@@ -81,8 +82,8 @@ def check_level(level: Level) -> str | None:
     """Quality gate for one level. Returns the problem, or None when the level is playable."""
     if len(level.bins) > 3 or max(map(len, level.bins.values())) > 16:
         return "na ekranie mieszczą się 3 skrzynki z nazwami do 16 znaków"
-    if len(level.goal) > 90 or len(level.lesson) > 220 or code_lines(level.code) > 9:
-        return "za długo: goal do 90 znaków, lesson do 220, code.py do 9 linii"
+    if len(level.goal) > 90 or len(level.lesson) > 220 or len(level.log) > 220 or code_lines(level.code) > 9:
+        return "za długo: goal do 90 znaków, lesson i log do 220, code.py do 9 linii"
     if unknown := set(level.skills) - set(tomllib.loads((ROOT / "gm/skill_map.toml").read_text())):
         return f"umiejętności spoza gm/skill_map.toml: {unknown}"
     start, solved = run_level(level, level.code), run_level(level, level.solution)

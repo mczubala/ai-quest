@@ -1,7 +1,7 @@
 from quest.factory import Doc, Result, trip
 
 AMOUNTS = [20, 35, 10, 50, 15]
-DOCS = [Doc(amount, f"{amount} zł", "receipt", "counted") for amount in AMOUNTS]
+DOCS = [Doc(amount, f"{amount} kWh", "meter", "counted") for amount in AMOUNTS]
 
 
 def run(machine):
@@ -13,5 +13,5 @@ def run(machine):
         reached = isinstance(got, int) and counted <= got <= sum(AMOUNTS)
         events.append(trip(doc, "counted" if reached else None, i, i + 1, "" if reached else "pominięty"))
     good = got == sum(AMOUNTS)
-    return Result(events, good, "" if good else f"Maszyna podała {got} zł, a powinno być {sum(AMOUNTS)} zł.",
-                  {"label": "Suma", "value": f"{got} zł", "target": f"{sum(AMOUNTS)} zł", "ok": good})
+    return Result(events, good, "" if good else f"Maszyna podała {got} kWh, a powinno być {sum(AMOUNTS)} kWh.",
+                  {"label": "Suma", "value": f"{got} kWh", "target": f"{sum(AMOUNTS)} kWh", "ok": good})

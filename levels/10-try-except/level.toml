@@ -1,5 +1,6 @@
-title = "API ma czkawkę"
-goal = "Pobierz wszystkie pliki, nawet gdy połączenie się zrywa."
+title = "Zrywana linia"
+goal = "Pobierz wszystkie nagrania, choć linia się zrywa."
+log = "Linia pada zawsze dwa razy. Za trzecim ktoś odbiera i milczy."
 fail_tip = "Maszyna próbuje tylko raz. Zmień liczbę w range(1), żeby miała więcej prób."
 hint = "for attempt in range(3):"
 learned = "try, except i ponawianie"

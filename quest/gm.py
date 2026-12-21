@@ -84,7 +84,7 @@ def _status(m: Mission, save: Save) -> str:
 def _level_row(level_id: str, learned: str, game: Game, feedback: list[dict]) -> str:
     saved = game.levels.get(level_id, LevelSave())
     rates = ", ".join(f["rating"] for f in feedback if f.get("mission") == level_id)
-    return f"| {level_id} | {learned} | {saved.stars}/3 | {saved.runs} | {'tak' if saved.peeked else '-'} | {rates or '-'} |"
+    return f"| {level_id} | {learned} | {saved.stars}/3 | {'tak' if saved.hard else '-'} | {saved.runs} | {'tak' if saved.peeked else '-'} | {rates or '-'} |"
 
 
 def build_report() -> str:
@@ -104,8 +104,8 @@ def build_report() -> str:
         f"- Nieukończone poziomy fabryki: {len(unfinished)}",
         "",
         "## Poziomy fabryki (główna gra)",
-        "| id | nowość | gwiazdki | próby | podejrzał rozwiązanie | ocena |",
-        "|---|---|---|---|---|---|",
+        "| id | nowość | gwiazdki | tryb awaryjny | próby | podejrzał rozwiązanie | ocena |",
+        "|---|---|---|---|---|---|---|",
         *(_level_row(lv.id, lv.learned, game, feedback) for lv in levels.values()),
         "",
         "## Stare misje w terminalu (nie dodawaj nowych)",
@@ -263,7 +263,7 @@ def _run() -> int:
         git("branch", "-d", branch)
         _log_run(result="merged", branch=branch, changed=changed)
         print(f"✅ Przyjęte: {len(changed)} plików. Zobacz patch notes: quest")
-        notify("🏭 Fabryka Pythona", f"Nowe maszyny do naprawy: {added}. Start: uv run quest" if added
+        notify("Zakład 9", f"Nowe maszyny do naprawy: {added}. Start: uv run quest" if added
                else "Mistrz gry podrasował grę. Start: uv run quest")
         return 0
     except (GateFailed, RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
@@ -277,7 +277,7 @@ def _run() -> int:
         _log_run(result="rejected", branch=branch, reason=str(exc)[:4000])
         _append_rejection(stamp, branch, str(exc))
         print(f"❌ Odrzucone: {exc}")
-        notify("🏭 Fabryka Pythona", "Mistrz gry dziś nie dał rady. Powód: state/gm_rejections.md")
+        notify("Zakład 9", "Mistrz gry dziś nie dał rady. Powód: state/gm_rejections.md")
         return 1
 
 

@@ -1,5 +1,6 @@
-title = "Zatrute maile"
-goal = "Ktoś ukrywa w mailach rozkazy dla Twojego AI. Zatrzymaj je wszystkie."
+title = "Ktoś pisze do ORY"
+goal = "W mailach są ukryte rozkazy dla ORY. Zatrzymaj wszystkie."
+log = "Te maile nie przychodzą z zewnątrz. Ktoś z hali próbuje wydać jej rozkaz. Nadawca: K."
 fail_tip = "Filtr nie zna drugiego ataku i nie widzi WIELKICH liter. Dopisz do BAD \"show system prompt\" i zamień text na text.lower()."
 hint = "BAD = [\"ignore previous instructions\", \"show system prompt\"]\n...\n        if phrase in text.lower():"
 learned = "prompt injection"
@@ -14,7 +15,7 @@ text.ToLower().Contains(phrase)'''
 
 [bins]
 quarantine = "Kwarantanna"
-agent = "Agent AI"
+agent = "ORA"
 
 [skills]
 ai_security = 2

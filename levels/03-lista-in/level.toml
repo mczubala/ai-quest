@@ -1,5 +1,6 @@
-title = "Lista gości"
-goal = "Do archiwum idą faktury, umowy i paragony. Spam do kosza."
+title = "Biała lista"
+goal = "Do archiwum idą faktury, umowy i paragony. Spam do pieca."
+log = "Lista dopuszczonych dokumentów rośnie co noc. Nikt z ludzi jej nie edytuje."
 fail_tip = "Na liście GOOD jest tylko faktura. Dopisz po przecinku \"contract\" i \"receipt\"."
 hint = "GOOD = [\"invoice\", \"contract\", \"receipt\"]"
 learned = "lista i słowo in"
@@ -15,7 +16,7 @@ if (good.Contains(doc)) ...'''
 
 [bins]
 archive = "Archiwum"
-trash = "Kosz"
+trash = "Piec"
 
 [skills]
 python_idioms = 1

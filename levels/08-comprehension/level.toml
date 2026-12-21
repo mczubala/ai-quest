@@ -1,6 +1,7 @@
-title = "Tylko grube ryby"
-goal = "Szef chce widzieć tylko faktury powyżej 1000 zł."
-fail_tip = "Szef dostał wszystko. Dopisz przed ostatnim nawiasem: if doc[\"amount\"] > 1000"
+title = "Powyżej tysiąca"
+goal = "Śledczy chce zobaczyć tylko przelewy powyżej 1000 zł."
+log = "Duże przelewy idą na jedno konto. Tytuł zawsze ten sam: na okna dla ORY. Tu nie ma okien."
+fail_tip = "Śledczy dostał wszystko. Dopisz przed ostatnim nawiasem: if doc[\"amount\"] > 1000"
 hint = "return [doc for doc in docs if doc[\"amount\"] > 1000]"
 learned = "list comprehension"
 lesson = "To pętla for zapisana w jednej linii. Bierze rzeczy z listy i robi z nich nową listę. if na końcu wybiera, które zostają."
@@ -13,7 +14,7 @@ csharp = '''
 docs.Where(d => d.Amount > 1000).ToList();'''
 
 [bins]
-boss = "Biurko szefa"
+boss = "Śledczy"
 standard = "Zwykły obieg"
 
 [skills]

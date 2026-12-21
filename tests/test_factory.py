@@ -57,12 +57,45 @@ def test_machines_earn_while_away_up_to_the_cap():
     assert game.view()["earned"] == 0
 
 
+def test_recording_shows_which_line_decided_and_what_it_saw():
+    steps = run_level(LEVELS["06-dict-get"], LEVELS["06-dict-get"].code)["steps"]
+    crash = next(s for s in steps if "error" in s)
+    assert crash["line"] == 4 and crash["call"] == 2 and crash["vars"] == {"doc": "'sample'"}
+
+
+def test_recording_does_not_report_await_as_an_error_or_a_result():
+    level = LEVELS["12-async"]
+    steps = run_level(level, level.solution)["steps"]
+    assert not any("error" in s for s in steps)
+    assert sum("returned" in s for s in steps) == 1
+
+
+def test_recording_is_capped():
+    code = "def sort(doc):\n    for i in range(100_000):\n        pass\n    return 'archive'"
+    report = run_level(LEVELS[FIRST], code)
+    assert report["passed"] and len(report["steps"]) == 400
+
+
+def test_emergency_mode_pays_once_and_never_leaves_debt():
+    with pytest.raises(Refused):
+        game.play_hard(FIRST, "")
+    game.play(FIRST, LEVELS[FIRST].solution)
+    assert game.play_hard(FIRST, LEVELS[FIRST].code)["coins"] == -25
+    assert game.play_hard(FIRST, LEVELS[FIRST].solution)["coins"] == 300
+    assert game.play_hard(FIRST, LEVELS[FIRST].solution)["coins"] == 0
+    saved = Game.load()
+    saved.coins = 10
+    saved.store()
+    assert game.play_hard(FIRST, LEVELS[FIRST].code)["coins"] == -10
+    assert Game.load().levels[FIRST].code == LEVELS[FIRST].solution
+
+
 def test_shop_needs_coins():
     with pytest.raises(Refused):
-        game.buy("cat")
+        game.buy("lamps")
     game.play(FIRST, LEVELS[FIRST].solution)
-    game.buy("cat")
-    assert Game.load().shop == ["cat"]
+    game.buy("lamps")
+    assert Game.load().shop == ["lamps"]
 
 
 @pytest.mark.parametrize("headers, status", [
