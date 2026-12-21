@@ -1,6 +1,7 @@
 """`quest` command: the whole game loop lives here. Rendering lives in ui.py."""
 
 import argparse
+import os
 import random
 import shutil
 import subprocess
@@ -65,7 +66,7 @@ def cmd_status(args) -> None:
     if contracts:
         console.print(ui.desk(contracts, new_ids))
         if not save.active:
-            console.print(f"Weź zlecenie: [bold]quest take {contracts[0].id}[/]")
+            console.print(f"Zaczynamy: [bold]quest play[/]  [grey62](albo quest take <id>)[/]")
     elif not save.active:
         console.print("[green]Biurko puste. Mistrz gry dorzuci nowe zlecenia (quest wish \"...\" żeby coś zamówić).[/]")
     if first_visit or new_ids:
@@ -80,15 +81,49 @@ def cmd_take(args) -> None:
         sys.exit(f"Nie ma zlecenia {args.id}. Zobacz: quest")
     if m.id not in [a.id for a in available(save, missions)] and m.id not in save.completed:
         sys.exit("To zlecenie jest jeszcze zablokowane.")
+    _take(m, save)
+    console.print(f"\nTwój plik: [cyan]player/{m.id}/{m.module}.py[/]\n"
+                  f"Odpal [bold]quest watch[/] w drugim terminalu i pisz. Tests lecą przy każdym zapisie.\n"
+                  f"Albo następnym razem po prostu: [bold]quest play[/]")
+
+
+def _take(m: Mission, save: Save) -> None:
     target = workdir(m)
     if not target.exists():
         shutil.copytree(m.starter, target)
-    save.active = m.id
-    save.store()
-    state.log("take", mission=m.id)
+    if save.active != m.id:
+        save.active = m.id
+        save.store()
+        state.log("take", mission=m.id)
     console.print(Panel(Markdown(m.readme.read_text()), title=f"📄 {m.title}", border_style="yellow"))
-    console.print(f"\nTwój plik: [cyan]player/{m.id}/{m.module}.py[/]\n"
-                  f"Odpal [bold]quest watch[/] w drugim terminalu i pisz. Tests lecą przy każdym zapisie.")
+
+
+def next_mission(save: Save, missions: dict[str, Mission]) -> Mission | None:
+    candidates = sorted(available(save, missions), key=lambda x: x.difficulty)
+    return candidates[0] if candidates else None
+
+
+def _open_in_editor(m: Mission) -> None:
+    """QUEST_EDITOR (e.g. "cursor", "pycharm") wins; then VS Code; then the macOS default app."""
+    file = workdir(m) / f"{m.module}.py"
+    editor = os.environ.get("QUEST_EDITOR") or ("code" if shutil.which("code") else None)
+    cmd = [editor, str(workdir(m)), str(file), str(m.readme)] if editor else ["open", str(file)]
+    try:
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except FileNotFoundError:
+        console.print(f"[yellow]Nie udało się otworzyć edytora ({cmd[0]}). Otwórz ręcznie: player/{m.id}/{m.module}.py[/]")
+
+
+def cmd_play(args) -> None:
+    """One command from 'nie chce mi się' to writing code: take the next mission, open the editor, watch tests."""
+    save, missions = Save.load(), load_all()
+    m = missions[save.active] if save.active else next_mission(save, missions)
+    if m is None:
+        sys.exit("Biurko puste. Mistrz gry dorzuci nowe zlecenia w nocy (albo: quest gm run).")
+    _take(m, save)
+    _open_in_editor(m)
+    console.print(f"✏️  Otwieram [cyan]player/{m.id}/{m.module}.py[/] (~{ui.minutes(m)} min). Testy startują...")
+    cmd_watch(args)
 
 
 def _mark_played() -> None:
@@ -177,10 +212,9 @@ def cmd_submit(args) -> None:
     if unlocked:
         extra.append("🔓 Odblokowane: " + ", ".join(f"[bold]{u}[/]" for u in unlocked))
     extra.append(f"📚 Reference solution do porównania: [cyan]content/{m.act}/{m.id}/solution/[/]")
-    following = sorted(available(save, missions), key=lambda x: x.difficulty)
-    if following:
-        nxt = following[0]
-        extra.append(f"\n➡  Następne: [bold]quest take {nxt.id}[/]  {nxt.title} [grey62](~{ui.minutes(nxt)} min, {nxt.xp} XP)[/]")
+    nxt = next_mission(save, missions)
+    if nxt:
+        extra.append(f"\n➡  Następne: [bold]quest play[/]  {nxt.title} [grey62](~{ui.minutes(nxt)} min, {nxt.xp} XP)[/]")
     extra.append("Jak było? [bold]quest rate fire|meh|boring \"komentarz\"[/]   Code review: [bold]quest review[/]")
     ui.celebrate(m, gained, first_try, xp_before, state.level, extra)
 
@@ -308,6 +342,7 @@ def main() -> None:
     take = sub.add_parser("take")
     take.add_argument("id")
     take.set_defaults(fn=cmd_take)
+    sub.add_parser("play").set_defaults(fn=cmd_play)
     sub.add_parser("test").set_defaults(fn=cmd_test)
     sub.add_parser("watch").set_defaults(fn=cmd_watch)
     sub.add_parser("submit").set_defaults(fn=cmd_submit)

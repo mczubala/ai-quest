@@ -25,7 +25,7 @@ WORKTREE = ROOT / ".gm-worktree"
 RUNS = state.STATE / "gm_runs.jsonl"
 LOCK = state.STATE / "gm.lock"
 ALLOWED = ("content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "README.md")
-GM_IDENTITY = ["-c", "user.name=Mistrz gry", "-c", "user.email=gm@ai-quest.local"]
+GM_IDENTITY = ["-c", "user.name=AI Quest Game Master", "-c", "user.email=gm@ai-quest.local"]
 PLIST = Path.home() / "Library/LaunchAgents/com.aiquest.gm.plist"
 CLAUDE_TIMEOUT = 40 * 60
 
@@ -121,7 +121,7 @@ def build_report() -> str:
 
 def _prepare_main() -> None:
     if git("status", "--porcelain", "--", "gm/BACKLOG.md"):
-        git(*GM_IDENTITY, "commit", "-m", "Życzenia gracza", "--", "gm/BACKLOG.md")
+        git(*GM_IDENTITY, "commit", "-m", "Add player wishes to backlog", "--", "gm/BACKLOG.md")
     dirty = git("status", "--porcelain", "--untracked-files=no")
     if dirty:
         raise GateFailed(f"Niezacommitowane zmiany w grze, mistrz gry nie rusza:\n{dirty}")
@@ -193,18 +193,21 @@ def run() -> int:
             raise GateFailed(f"claude -p zakończył się kodem {out.returncode}: {out.stderr[-500:]}")
 
         changed = _gate(WORKTREE, changelog_before)
-        git(*GM_IDENTITY, "commit", "-q", "-m", f"Mistrz gry {stamp}", cwd=WORKTREE)
+        git(*GM_IDENTITY, "commit", "-q", "-m", _commit_message(changed, stamp), cwd=WORKTREE)
         git("merge", "--ff-only", branch)
         subprocess.run([shutil.which("uv") or "uv", "sync", "-q"], cwd=ROOT)
         _cleanup_worktree()
         git("branch", "-d", branch)
         _log_run(result="merged", branch=branch, changed=changed)
         print(f"✅ Przyjęte: {len(changed)} plików. Zobacz patch notes: quest")
+        missions = len(_new_missions(changed))
+        notify("🧪 AI Quest", f"{missions} nowe zlecenia na biurku. Patch notes czekają: quest play" if missions
+               else "Mistrz gry podrasował grę. Patch notes czekają: quest play")
         return 0
     except (GateFailed, RuntimeError, subprocess.TimeoutExpired) as exc:
         if WORKTREE.exists() and git("status", "--porcelain", cwd=WORKTREE, check=False):
             git("add", "-A", cwd=WORKTREE, check=False)
-            git(*GM_IDENTITY, "commit", "-q", "-m", f"Odrzucone: {stamp}", cwd=WORKTREE, check=False)
+            git(*GM_IDENTITY, "commit", "-q", "-m", f"Rejected game master run {stamp}", cwd=WORKTREE, check=False)
         _cleanup_worktree()
         if git("branch", "--list", branch):
             git("branch", "-M", branch, f"gm-rejected/{stamp}", check=False)
@@ -215,6 +218,25 @@ def run() -> int:
         return 1
     finally:
         LOCK.unlink(missing_ok=True)
+
+
+def _new_missions(changed: list[str]) -> list[str]:
+    return [path.split("/")[2] for path in changed if path.startswith("content/") and path.endswith("/mission.toml")]
+
+
+def _commit_message(changed: list[str], stamp: str) -> str:
+    missions = _new_missions(changed)
+    subject = f"Game master: add {len(missions)} mission{'s' if len(missions) != 1 else ''}" if missions else "Game master: update game"
+    body = "\n".join(f"- {m}" for m in missions)
+    return f"{subject}\n\nRun {stamp}.\n{body}".rstrip()
+
+
+def notify(title: str, message: str) -> None:
+    """macOS notification so the game calls the player back, instead of waiting to be remembered."""
+    if sys.platform != "darwin" or os.environ.get("QUEST_MUTE"):
+        return
+    script = f'display notification {json.dumps(message)} with title {json.dumps(title)} sound name "Glass"'
+    subprocess.run(["osascript", "-e", script], capture_output=True)
 
 
 def _append_rejection(stamp: str, branch: str, reason: str) -> None:

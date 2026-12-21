@@ -1,5 +1,9 @@
 # Patch notes
 
+## v0.4 — Zero wymówek
+- `quest play` to jedna komenda na start: bierze następne zlecenie, otwiera edytor i odpala live tests. Od „nie chce mi się” do pierwszej linijki kodu dzieli Cię jedno polecenie.
+- Gdy mistrz gry w nocy dorzuci zlecenia, rano dostaniesz powiadomienie na Macu.
+
 ## v0.3 — Lab dostał nowy monitor
 - `quest watch` to teraz jeden ekran odświeżany w miejscu: pasek tests, lista ✓/✗ i Twój best score w tej misji. Do tego dźwięki: postęp, all green i błąd ładowania kodu (wyłączysz je przez `QUEST_MUTE=1`).
 - Syntax error albo import error pokazuje plik i linię (`orders.py:3  SyntaxError`) zamiast nazwy modułu z testami.

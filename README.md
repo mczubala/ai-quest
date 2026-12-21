@@ -24,14 +24,10 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you) and,
 git clone https://github.com/mczubala/ai-quest.git
 cd ai-quest
 uv run quest                     # status screen, patch notes, missions on your desk
-uv run quest take 01-linq-orders
+uv run quest play                # takes the next mission, opens your editor, starts the live test screen
 ```
 
-Open `player/01-linq-orders/orders.py` in your editor and, in a second terminal, run:
-
-```bash
-uv run quest watch               # tests rerun on every save
-```
+Write code in the editor. Tests rerun on every save. `quest play` opens VS Code (`code`) by default. Set `QUEST_EDITOR=cursor` (or any editor command) to change it.
 
 When everything is green:
 
@@ -48,6 +44,7 @@ Tip: `alias quest="uv run --project /path/to/ai-quest quest"`. Set `QUEST_MUTE=1
 | command | what it does |
 |---|---|
 | `quest` | status: level, job readiness, weekly goal, missions on your desk |
+| `quest play` | one command to start: next (or active) mission + editor + live tests |
 | `quest take <id>` | takes a mission and copies its starter code to `player/<id>/` |
 | `quest watch` / `quest test` | live test screen on every save, or a single run |
 | `quest submit` | visible + hidden tests. First try earns +50% XP |
@@ -87,7 +84,7 @@ Every night (`quest gm install`, 3:00 by default, via launchd) or on demand (`qu
 1. The engine builds a report from your play: time per mission, attempts, hints, ratings and skill gaps (`gm/REPORT.md`, local only).
 2. In a separate git worktree, `claude -p` with [`gm/GM_PROMPT.md`](gm/GM_PROMPT.md) adds missions, works through `gm/BACKLOG.md` and writes patch notes.
 3. Quality gate: allowed paths only, a new `gm/CHANGELOG.md` entry, green `quest selfcheck` and `pytest tests`.
-4. On success the changes are committed and fast-forwarded into `main`. On failure nothing changes. The branch is kept as `gm-rejected/...` and the reason goes into the next night's report.
+4. On success the changes are committed and fast-forwarded into `main`, and a macOS notification tells you new missions are waiting. On failure nothing changes. The branch is kept as `gm-rejected/...` and the reason goes into the next night's report.
 
 The game master never touches `player/` or `state/`, has no web access and never commits on its own.
 
