@@ -1,6 +1,8 @@
 title = "Zrywana linia"
 goal = "Pobierz wszystkie nagrania, choć linia się zrywa."
 log = "Linia pada zawsze dwa razy. Za trzecim ktoś odbiera i milczy."
+gets = 'doc: string z nazwą taśmy, np. "a". fetch(doc) pobiera ją albo rzuca ConnectionError'
+gives = 'to, co zwróci fetch(doc)'
 fail_tip = "Kod robi tylko jedną próbę. Zmień range(1), żeby było ich więcej."
 hint = "for attempt in range(3):"
 learned = "try, except i retry"

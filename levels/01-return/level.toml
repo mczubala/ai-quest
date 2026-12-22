@@ -1,6 +1,8 @@
 title = "Wszystko do pieca"
 goal = "Faktury mają trafić do archiwum. Maszyna pali wszystkie."
 log = "Zakład zamknięto w 1994 roku. Taśma jest ciepła. Coś ciągle tu pracuje."
+gets = 'doc: string, zawsze "invoice" (faktura)'
+gives = '"archive" (Archiwum) albo "trash" (Piec)'
 fail_tip = "Faktura poszła do pieca. Zmień \"trash\" na \"archive\" i uruchom jeszcze raz."
 hint = "return \"archive\""
 learned = "funkcja i return"

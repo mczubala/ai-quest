@@ -1,6 +1,8 @@
 title = "Biała lista"
 goal = "Do archiwum idą faktury, umowy i paragony. Spam do pieca."
 log = "Lista dopuszczonych dokumentów rośnie co noc. Nikt z ludzi jej nie edytuje."
+gets = 'doc: string "invoice" (faktura), "contract" (umowa), "receipt" (paragon) albo "spam"'
+gives = '"archive" (Archiwum) albo "trash" (Piec)'
 fail_tip = "Na liście GOOD jest tylko faktura. Dopisz po przecinku \"contract\" i \"receipt\"."
 hint = "GOOD = [\"invoice\", \"contract\", \"receipt\"]"
 learned = "list i operator in"

@@ -1,6 +1,8 @@
 title = "Fałszywy licznik"
 goal = "Zsumuj zużycie prądu z całej nocy, nie tylko z pierwszej godziny."
 log = "Hala bierze 130 kWh na noc. Maszynom wystarcza 40. Reszta idzie pod podłogę."
+gets = 'amounts: lista liczb, zużycie w kolejnych godzinach, np. [20, 35, 10]'
+gives = 'jedna liczba: suma całej listy'
 fail_tip = "Funkcja kończy się w pierwszej iteracji, bo return jest wewnątrz pętli. Cofnij return o 4 spacje, równo z for."
 hint = "return result ma stać równo pod for, a nie pod result."
 learned = "for loop i indent"

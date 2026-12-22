@@ -37,3 +37,14 @@ def test_outdated_server_says_so_instead_of_rejecting_the_code(monkeypatch):
     finally:
         web.shutdown()
         web.server_close()
+
+
+def test_hall_shows_the_exact_values_the_code_has_to_compare_and_return():
+    """The belt says "umowa" and the code gets "contract": without both the player can only guess."""
+    from quest import game
+    from quest.levels import load_levels
+
+    level = load_levels()["02-elif"]
+    assert '"contract"' in level.gets and '"legal"' in level.gives
+    shown = {e["value"]: e["label"] for e in game.preview("01-return")["events"]}
+    assert shown == {'"invoice"': "faktura"}

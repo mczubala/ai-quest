@@ -1,0 +1,48 @@
+# What lies in the streets. `night` matters: the case is about the night of the 14th.
+[[doc]]
+title = "Zeznanie portiera"
+night = 14
+at = [17.5, 5.5]
+text = "Zmianę zacząłem o dziesiątej. Winda stała, więc goście chodzili schodami i narzekali. W pokoju dwieście dwa mieszka Czapla. O północy pytała mnie o drogę do piwnic Zakładu. Narysowałem jej plan na serwetce. Wrona leżał wtedy w holu z gorączką. Lekarz siedział przy nim do rana i nie spuszczał go z oka. Nad ranem ktoś zostawił w recepcji mokrą latarkę. Kawa skończyła się o trzeciej. Potem było już cicho."
+
+[[doc]]
+title = "Dziennik mostu"
+night = 14
+at = [17.5, 12.5]
+text = "Do północy ruch był zwykły. Za kwadrans druga na most wjechało auto WX-7714. Kierowca wiózł lód do portu i miał przepustkę. Sześć minut później na most wjechało auto KR-2210. Za kierownicą siedziała kobieta w zielonym płaszczu. O trzeciej wróciła tą samą drogą, bez świateł. Auto LD-0093 stało pod szlabanem do świtu. Spał w nim Dudek, bo skończyło mu się paliwo. Rano deszcz zalał budkę."
+
+[[doc]]
+title = "Książka Serwisu"
+night = 14
+at = [28.5, 6.5]
+text = "Auto BN-4140 dostało nowe świece. Kierowca marudził, że drogo. Auto KR-2210 przyjechało z pękniętym reflektorem. Na fakturze podpisała się Czapla. Auto TT-5008 czeka na pasek klinowy. Właściciel nie odbiera telefonu. Auto WX-7714 miało wymianę oleju. Zapłacił port, przelewem. Zamykamy o północy, bo nie ma prądu na podnośnik."
+
+[[doc]]
+title = "Taśma z baru"
+night = 14
+at = [11.5, 5.5]
+text = "Słychać szklanki i radio. Dudek zamawia zupę i liczy drobne. Potem wychodzi do auta. Sokół przegrywa w karty całą wypłatę. Czapla siada obok i stawia mu kolację. Sokół chwali się, że nosi klucz do rozdzielni. Czapla prosi, żeby jej go pokazał. Po kolacji Sokół nie może znaleźć klucza. Barman mówi, że pewnie wypadł pod stół. Ktoś zmienia stację i taśma się kończy."
+
+[[doc]]
+title = "Raport strażnika"
+night = 14
+at = [4.5, 12.5]
+text = "Obchód zacząłem punktualnie. Awaria przyszła za dwadzieścia trzecia. W hali zgasły wszystkie lampy. Kabel ktoś przeciął równo, nożycami do blachy. Zamek rozdzielni jest cały, więc sprawca miał klucz. Na podłodze została nitka z zielonego płaszcza. Mokre ślady butów prowadzą do tylnego wyjścia. Sokół przyszedł dopiero rano i nie umiał nic wyjaśnić. Zgłosiłem wszystko ORZE."
+
+[[doc]]
+title = "Notatka z kina"
+night = 14
+at = [25.5, 13.5]
+text = "Na ostatni seans przyszły dwie osoby. Sokół zasnął w trzecim rzędzie i chrapał do czwartej. Obudziłam go dopiero przy sprzątaniu. W kiosku obok ktoś kupił nożyce do blachy. Kioskarz zapamiętał kobietę, która płaciła banknotem z pieczątką hotelu. Projektor znów zjadł taśmę. Popcorn trzeba wyrzucić."
+
+[[doc]]
+title = "Raport z innej nocy"
+night = 9
+at = [35.5, 5.5]
+text = "Awaria przyszła o jedenastej. Kabel w hali przegryzł szczur. Klucz do rozdzielni miał Wrona. Wrona naprawił bezpiecznik i poszedł do domu. Na podłodze została czapka Wrony. Sokół spał na służbie. Mokre ślady butów prowadzą do warsztatu Wrony."
+
+[[doc]]
+title = "Anonim"
+night = 11
+at = [14.5, 15.5]
+text = "Radzę patrzeć na Wronę. Wrona chodził dziś z nożycami do blachy. Auto KR-2210 pożyczył Wrona i oddał brudne. Wrona mówił w barze, że kiedyś wyłączy prąd w całym mieście. Klucz do rozdzielni nosi zawsze przy sobie. Podpisu nie będzie."

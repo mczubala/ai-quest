@@ -56,6 +56,21 @@ class DroneSave:
 
 
 @dataclass
+class CaseSave:
+    """The interrogation (quest/case.py)."""
+    started: bool = False
+    found: list[int] = field(default_factory=list)  # evidence picked up in the streets
+    code: str = ""
+    versions: list[int] = field(default_factory=list)  # eval scores, oldest first
+    asked: bool = False  # interrogated since the last wrong accusation
+    key_score: int = 0  # answers of the last interrogation that came from the right evidence
+    cleared: list[str] = field(default_factory=list)  # accused by mistake
+    solved: bool = False
+    stars: int = 0
+    peeked: bool = False
+
+
+@dataclass
 class Game:
     coins: float = 0
     levels: dict[str, LevelSave] = field(default_factory=dict)
@@ -70,6 +85,7 @@ class Game:
     street: dict[str, LevelSave] = field(default_factory=dict)  # terminal tasks, one star when solved
     street_script: str = ""  # the player's own script, run with one key
     drone: DroneSave = field(default_factory=DroneSave)
+    case: CaseSave = field(default_factory=CaseSave)
 
     @classmethod
     def load(cls) -> "Game":
@@ -81,6 +97,7 @@ class Game:
         raw["city"] = {k: LevelSave(**v) for k, v in raw.get("city", {}).items()}
         raw["jobs"] = {k: JobSave(**v) for k, v in raw.get("jobs", {}).items()}
         raw["drone"] = DroneSave(**raw.get("drone", {}))
+        raw["case"] = CaseSave(**raw.get("case", {}))
         return cls(**raw)
 
     def store(self) -> None:
@@ -151,7 +168,7 @@ def _level_view(lv: Level, saved: LevelSave, is_open: bool, incident: bool = Fal
             "open": is_open, "incident": incident}
     if not is_open:
         return base
-    return base | {"goal": lv.goal, "fail_tip": lv.fail_tip, "hint": lv.hint, "lesson": lv.lesson, "example": lv.example,
+    return base | {"goal": lv.goal, "gets": lv.gets, "gives": lv.gives, "fail_tip": lv.fail_tip, "hint": lv.hint, "lesson": lv.lesson, "example": lv.example,
                    "csharp": lv.csharp, "log": lv.log if saved.stars else "",
                    "bins": lv.bins, "starter": lv.code, "code": saved.code or lv.code, "runs": saved.runs, "par": lv.par}
 
@@ -159,7 +176,7 @@ def _level_view(lv: Level, saved: LevelSave, is_open: bool, incident: bool = Fal
 def preview(level_id: str) -> dict:
     """Documents waiting on the belt, without spoiling where they go."""
     level, _ = _open_level(Game.load(), load_levels(), level_id)
-    return {"events": [{"label": e["label"], "kind": e["kind"]} for e in run_level(level, level.solution)["events"]]}
+    return {"events": [{"label": e["label"], "kind": e["kind"], "value": e["value"]} for e in run_level(level, level.solution)["events"]]}
 
 
 def play(level_id: str, code: str) -> dict:

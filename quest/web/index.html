@@ -25,7 +25,7 @@
   <p id="c-prompt" class="hud" hidden></p>
   <div id="c-talk" hidden><b id="c-who"></b><p id="c-line" aria-live="polite"></p><button id="c-more">Dalej (E)</button></div>
   <section id="c-panel" aria-label="Kod urządzenia" hidden>
-    <h2 id="c-title"></h2><p id="c-what"></p><dl id="c-io"><dt>Dostajesz</dt><dd id="c-gets"></dd><dt id="c-gives-name">Zwracasz</dt><dd id="c-gives"></dd></dl>
+    <h2 id="c-title"></h2><p id="c-what"></p><dl id="c-io" class="io"><dt>Dostajesz</dt><dd id="c-gets"></dd><dt id="c-gives-name">Zwracasz</dt><dd id="c-gives"></dd></dl>
     <div class="lesson"><h3 id="c-learned"></h3><p id="c-lesson"></p>
       <div class="tabs"><button data-ctab="data" id="c-data" hidden>Dane</button><button data-ctab="example">Przykład</button><button data-ctab="csharp">To samo w C#</button></div><pre id="c-example"></pre></div>
     <div class="editor numbered"><div id="c-paint" aria-hidden="true"></div><textarea id="c-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Kod urządzenia"></textarea></div>
@@ -34,6 +34,7 @@
     <p id="c-say" role="status" aria-live="polite"></p>
     <div id="c-versions" hidden><p id="c-versions-text"></p><div id="c-bars" role="img"></div></div>
     <ul id="c-cases"></ul>
+    <div id="c-suspects" hidden><h3>Kogo oskarżasz?</h3><p>Pomyłka kosztuje 50 kWh i nowe przesłuchanie.</p><div class="actions" id="c-names"></div></div>
   </section>
 </main>
 <main id="hall" hidden>
@@ -49,8 +50,9 @@
     <p id="say" class="say" role="status" aria-live="polite"></p>
   </section>
   <section class="desk">
+    <dl class="io"><dt>Dostajesz</dt><dd id="gets"></dd><dt>Zwracasz</dt><dd id="gives"></dd></dl>
     <div class="lesson"><h3 id="learned"></h3><p id="lesson"></p>
-      <div class="tabs"><button data-tab="example">Przykład</button><button data-tab="csharp">To samo w C#</button><button data-tab="log">Dziennik</button></div>
+      <div class="tabs"><button data-tab="data">Dane</button><button data-tab="example">Przykład</button><button data-tab="csharp">To samo w C#</button><button data-tab="log">Dziennik</button></div>
       <pre id="example"></pre></div>
     <div class="editor"><div id="paint" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Kod maszyny"></textarea></div>
     <div id="explain" class="explain"></div>
@@ -112,6 +114,7 @@
 <script src="/audio.js"></script>
 <script src="/art.js"></script>
 <script src="/drone.js"></script>
+<script src="/case.js"></script>
 <script src="/city.js"></script>
 <script src="/game.js"></script>
 </body>

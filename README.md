@@ -31,6 +31,8 @@ You start on the street, seen from above. Walk and drive with WASD or the arrow 
 
 **The drone.** With all three hacks deployed, a drone without a pilot waits behind the plant, and you write its agent: `step(see)` gets an observation and returns one tool call, in a loop. **Eval** flies it through ten missions, replays any of them over the map and charts the score of every version. **Wypuść** (release) needs 6 of 10 on a hidden test set, and from then on the drone flies paid missions over the city on its own. Its live results are shown next to the offline score. The missions cover capacity, planning for battery, failed tool calls, memory and a prompt injection.
 
+**The interrogation.** Somebody cut a cable in the plant. You collect eight documents in the streets and write `search(question, docs)` for an informant who reads only the first 300 characters you hand him. **Eval** checks ten questions, and a click on any of them shows what the model read and where on the map it came from. Chunking, ranking by embeddings, a metadata filter, overlap and hybrid search each raise the score. **Przesłuchaj** (interrogate) asks other questions, and there a wrong answer sounds as sure as a right one, so you check the sources before you accuse one of four suspects.
+
 **Outages.** Once all three hacks run, devices start receiving new data: a changed plate format, a sensor that returns `None`, a model that drops a field. You repair your own deployed code without breaking what worked.
 
 **Courier runs** pay a little for deliveries on time, more for a streak, and draw attention from the fourth one. R turns on the car radio. The sound button switches between everything, effects only and silence. All sound is synthesised in the browser.
@@ -83,6 +85,7 @@ city/<NN-slug>/       same files as a level, plus the phone call and how many ca
 outages/<NN-slug>/    new data for a hack that is already deployed
 street/<NN-slug>/     terminal task: task.toml, code.py, solution.py, also/
 drone/                the drone's first code, a solution and other correct ones
+case/                 the interrogation: evidence, questions, first code, a solution and other correct ones
 workshop/<NN-slug>/
     job.toml        ticket, lesson, commands, hints, diary entry
     files/          copied into the project when the job starts
@@ -100,8 +103,10 @@ quest/
     play_street.py  separate process that runs them on a snapshot of the street
     drone.py        the drone: missions, eval on a dev set, release on a test set, live flights
     play_drone.py   separate process that simulates its missions
+    case.py         the interrogation: evidence, eval, hidden questions, accusation
+    play_case.py    separate process that runs the player's search with toy embeddings
     workshop.py     the project on disk, terminal commands, CI
-    web/            the page: city (city.js), its picture (art.js), drone (drone.js) and sound (audio.js), canvas hall, timeline, editor, line explanations
+    web/            the page: city (city.js), its picture (art.js), drone (drone.js), investigation (case.js) and sound (audio.js), canvas hall, timeline, editor, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)

@@ -1,5 +1,11 @@
 # Patch notes
 
+## v4.6 — Przesłuchanie
+- Ktoś przeciął kabel w Zakładzie 9. Człowiek za barem odpowie na pytania, ale czyta tylko to, co znajdzie mu Twoje `search`.
+- Zbierasz osiem dowodów na mieście, budujesz retrieval, mierzysz go evalem i wskazujesz winnego. Pomyłka kosztuje.
+- Kliknięcie pytania pokazuje, co przeczytał model i z którego dokumentu.
+- Hala pokazuje dokładne dane wejściowe i wartości do zwrócenia: na taśmie jest „umowa”, a w kodzie "contract". Koniec zgadywania.
+
 ## v4.5 — Własny dron
 - Za Zakładem 9 stoi dron bez pilota. Piszesz mu agenta: funkcja `step` dostaje observation i zwraca tool call.
 - Eval puszcza agenta na 10 misjach i pokazuje na mapie, gdzie się pomylił. Wykres pamięta wynik każdej wersji.

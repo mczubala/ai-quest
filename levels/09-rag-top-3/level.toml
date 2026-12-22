@@ -1,6 +1,8 @@
 title = "Co pamięta ORA"
 goal = "ORA szuka informacji o awarii. Daj jej 3 najlepiej pasujące notatki."
 log = "Pytam o awarię z 14 marca. ORA znajduje trzy notatki. Dwie są moje. Trzeciej nie pamiętam, a to mój charakter pisma."
+gets = 'chunks: lista dictów z polami text i score. Wyższy score znaczy lepsze dopasowanie'
+gives = 'lista 3 dictów z najwyższym score'
 fail_tip = "Ranking jest rosnący, więc do promptu trafiły najgorsze chunki. Dodaj reverse=True."
 hint = "ranking = sorted(chunks, key=score, reverse=True)"
 learned = "sorted i slice [:3], czyli retrieval w RAG"

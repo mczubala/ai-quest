@@ -70,27 +70,32 @@ function drawTop() {
   }));
   Factory.decorate(world.shop.filter(s => s.owned).map(s => s.id), world.levels.map(l => l.stars), world.levels.findIndex(l => level && l.id === level.id));
 }
+let waiting = [];
+/** What the function receives, exactly as Python sees it, next to the label on the belt. */
+function arrivals() {
+  const rows = [...new Map(waiting.map(e => [e.value, e.label]))], wide = Math.max(0, ...rows.map(([v]) => v.length));
+  return rows.length ? rows.map(([v, name]) => `${v.padEnd(wide)}   # ${name}`).join("\n") : "Wczytuję...";
+}
 function tab(name) {
   document.querySelectorAll("[data-tab]").forEach(b => { b.classList.toggle("on", b.dataset.tab === name); b.hidden = b.dataset.tab === "log" && !level.log; });
-  $("example").textContent = name === "log" ? `${level.log}\nK.` : level[name].trim(); $("example").classList.toggle("diary", name === "log");
+  $("example").textContent = name === "data" ? arrivals() : name === "log" ? `${level.log}\nK.` : level[name].trim(); $("example").classList.toggle("diary", name === "log");
 }
 document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => tab(b.dataset.tab); });
 
-let waiting = [];
 async function open(id) {
   endHard(); eject(); $("win").close();
   level = world.levels.find(l => l.id === id);
   errorLine = null; hints = fails = 0; waiting = [];
-  $("title").textContent = level.title; $("goal").textContent = level.goal;
+  $("title").textContent = level.title; $("goal").textContent = level.goal; $("gets").textContent = level.gets; $("gives").textContent = level.gives;
   $("learned").textContent = `Nowe: ${level.learned}`; $("lesson").textContent = level.lesson;
-  tab("example"); code.value = level.code; paint(); explain();
+  tab("data"); code.value = level.code; paint(); explain();
   $("hint").textContent = "Podpowiedź"; $("printed").hidden = true; $("hard").hidden = !level.stars;
   drawTop(); Factory.show(level.bins, []);
   $("run").classList.toggle("call", !level.runs);
   if (level.incident) say("Incydent. Ta maszyna znowu stanęła. Nie daje energii, dopóki nie naprawisz jej w trybie awaryjnym. Z pamięci.", "bad");
   else say(level.stars ? `Maszyna działa. ${level.hard ? "Tryb awaryjny też za Tobą." : "Spróbuj trybu awaryjnego: ten sam problem, bez pomocy i na czas."}` : "Uruchom maszynę i zobacz, co robi źle.");
   const { events } = await api("preview", { level: id });
-  if (level.id === id && !busy) { waiting = events; Factory.show(level.bins, events); }
+  if (level.id === id && !busy) { waiting = events; Factory.show(level.bins, events); if (document.querySelector("[data-tab=data]").classList.contains("on")) tab("data"); }
 }
 
 function verdict(report) {

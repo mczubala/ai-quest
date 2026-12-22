@@ -41,7 +41,7 @@ Kolejność nauki po istniejących poziomach: pętle i słowniki w parze (liczen
 
 ### Format: `levels/<NN-krotki-slug>/`
 NN to następny numer. Kolejność poziomów to kolejność nazw folderów, nowe zawsze idą na koniec.
-- `level.toml`: `title` (krótki, z haczykiem), `log` (wpis K., 1–3 zdania, do 220 znaków), `goal` (jedno zdanie, do 90 znaków), `lesson` (2–3 krótkie zdania o nowej rzeczy, do 220 znaków), `example` (ta sama konstrukcja na **innych** danych, bez zdradzania rozwiązania), `csharp`, `learned` (nazwa umiejętności), `fail_tip` (co dokładnie zmienić, po drugiej porażce), `hint` (sama linia kodu), `[bins]` (najwyżej 3: nazwa w kodzie = etykieta do 16 znaków), `[skills]` (klucze z `gm/skill_map.toml`).
+- `level.toml`: `title` (krótki, z haczykiem), `log` (wpis K., 1–3 zdania, do 220 znaków), `goal` (jedno zdanie, do 90 znaków), `gets` i `gives` (co funkcja dostaje i co zwraca, z **dokładnymi wartościami**: gracz widzi na taśmie „umowa”, a ma wpisać "contract", więc bez tego zgaduje), `lesson` (2–3 krótkie zdania o nowej rzeczy, do 220 znaków), `example` (ta sama konstrukcja na **innych** danych, bez zdradzania rozwiązania), `csharp`, `learned` (nazwa umiejętności), `fail_tip` (co dokładnie zmienić, po drugiej porażce), `hint` (sama linia kodu), `[bins]` (najwyżej 3: nazwa w kodzie = etykieta do 16 znaków), `[skills]` (klucze z `gm/skill_map.toml`).
 - `code.py`: zepsuty kod, do 9 linii.
 - `solution.py`: najprostsza poprawna wersja, bez sztuczek, których gracz nie zna. Jej liczba linii to limit na trzecią gwiazdkę.
 - `also/*.py`: co najmniej jedno inne poprawne rozwiązanie, napisane tak, jak mógłby je napisać gracz: pętla zamiast comprehension, inna kolejność warunków, `sorted` zamiast `max`. Każde musi przejść. Dotyczy też haków, awarii i terminali. Jeśli poprawny według opisu kod odpada, popraw ocenianie, nie `also/`.
@@ -86,6 +86,8 @@ Każdy hak, awaria i terminal ma też `gets` (co funkcja dostaje, z przykładem)
 Limity w mieście: `goal` do 120 znaków, `lesson` do 300, `log` do 220.
 
 **Dron, `quest/drone.py` i `drone/`.** Agent, którego pisze gracz: `step(see)` zwraca tool call, eval liczy misje z dev set, a wypuszczenie sprawdza ukryty test set. Nie zmieniaj istniejących misji, bo wyniki gracza przestaną być porównywalne. W raporcie zobaczysz, na jakim wyniku stoi. Do tego, co mu nie idzie, możesz dołożyć terminal albo zlecenie.
+
+**Przesłuchanie, `quest/case.py` i `case/`.** Śledztwo na własnym retrievalu gracza: dowody z ulic, eval na pytaniach dev, przesłuchanie na ukrytych pytaniach key i oskarżenie. Nie zmieniaj tej sprawy ani nie zdradzaj winnej osoby w innych tekstach.
 
 ## Język
 Po polsku, krótkie zdania, ale terminy techniczne **zawsze po angielsku**, tak jak mówi się w zespole: threshold, score, input, output, response, edge case, default, key, dict, slice, retry, guardrail, tool call, secret, fail. Gracz sam zwrócił uwagę, że spolszczenia brzmią dziwnie.

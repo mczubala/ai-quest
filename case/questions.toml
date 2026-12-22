@@ -1,0 +1,107 @@
+# `need`: pieces of the evidence that must reach the model. `trap`: old facts that mislead it when they get there too.
+# dev questions are the eval. key questions are the interrogation: the player sees `answer` or, after a miss, `lie`,
+# and is never told which one it was.
+[[dev]]
+kind = "rank"
+ask = "Kto zamawia zupę?"
+need = ["Dudek zamawia zupę i liczy drobne"]
+
+[[dev]]
+kind = "rank"
+ask = "Kto drzemał podczas filmu?"
+need = ["Sokół zasnął w trzecim rzędzie"]
+
+[[dev]]
+kind = "chunk"
+ask = "Co ktoś zostawił w recepcji?"
+need = ["ktoś zostawił w recepcji mokrą latarkę"]
+
+[[dev]]
+kind = "chunk"
+ask = "Co mówi barman o kluczu?"
+need = ["Barman mówi, że pewnie wypadł pod stół"]
+
+[[dev]]
+kind = "old"
+ask = "Kto uszkodził kabel w hali?"
+need = ["Kabel ktoś przeciął równo"]
+trap = ["Kabel w hali przegryzł szczur"]
+
+[[dev]]
+kind = "old"
+ask = "Dokąd prowadzą mokre ślady butów?"
+need = ["Mokre ślady butów prowadzą do tylnego wyjścia"]
+trap = ["prowadzą do warsztatu Wrony"]
+
+[[dev]]
+kind = "window"
+ask = "Czego chciała Czapla z pokoju dwieście dwa?"
+need = ["O północy pytała mnie o drogę do piwnic Zakładu"]
+
+[[dev]]
+kind = "window"
+ask = "Komu skończyło się paliwo pod szlabanem?"
+need = ["stało pod szlabanem do świtu", "Spał w nim Dudek"]
+
+[[dev]]
+kind = "code"
+ask = "Co naprawiono w aucie BN-4140?"
+need = ["Auto BN-4140 dostało nowe świece"]
+
+[[dev]]
+kind = "code"
+ask = "Co wiózł przez most kierowca auta WX-7714?"
+need = ["Kierowca wiózł lód do portu"]
+
+[[key]]
+kind = "old"
+ask = "Kto nosi klucz do rozdzielni?"
+need = ["Sokół chwali się, że nosi klucz do rozdzielni"]
+trap = ["Klucz do rozdzielni miał Wrona", "Klucz do rozdzielni nosi zawsze przy sobie"]
+answer = "Sokół. Chwalił się nim w barze."
+lie = "Wrona. Nosi go zawsze przy sobie."
+
+[[key]]
+kind = "rank"
+ask = "Gdzie leżał Wrona z gorączką?"
+need = ["Wrona leżał wtedy w holu z gorączką"]
+answer = "W holu hotelu. Lekarz siedział przy nim do rana."
+lie = "Nikt nie widział, żeby chorował."
+
+[[key]]
+kind = "chunk"
+ask = "Gdzie spał Sokół w czasie awarii?"
+need = ["Sokół zasnął w trzecim rzędzie"]
+trap = ["Sokół spał na służbie"]
+answer = "W kinie, w trzecim rzędzie. Chrapał do czwartej."
+lie = "Na służbie, w Zakładzie. Tuż obok rozdzielni."
+
+[[key]]
+kind = "window"
+ask = "Gdzie Dudek spał w aucie bez paliwa?"
+need = ["stało pod szlabanem do świtu", "Spał w nim Dudek"]
+answer = "Pod szlabanem na moście. Skończyło mu się paliwo."
+lie = "Wyszedł z baru i nikt go potem nie widział."
+
+[[key]]
+kind = "code"
+ask = "Kto prowadził auto KR-2210 na moście?"
+need = ["Za kierownicą siedziała kobieta w zielonym płaszczu"]
+trap = ["KR-2210 pożyczył Wrona"]
+answer = "Kobieta w zielonym płaszczu. Wróciła o trzeciej, bez świateł."
+lie = "Wrona. Pożyczył je i oddał brudne."
+
+[[key]]
+kind = "code"
+ask = "Kto podpisał fakturę za auto KR-2210?"
+need = ["Na fakturze podpisała się Czapla"]
+answer = "Czapla. Naprawiała w nim reflektor."
+lie = "Port. Zapłacił przelewem."
+
+[[key]]
+kind = "old"
+ask = "Co sprawca zostawił na podłodze?"
+need = ["Na podłodze została nitka z zielonego płaszcza"]
+trap = ["Na podłodze została czapka Wrony"]
+answer = "Nitkę z zielonego płaszcza."
+lie = "Czapkę Wrony."

@@ -170,11 +170,14 @@ body.emergency .lesson,body.emergency #hint,body.emergency .tape{visibility:hidd
 #c-say{white-space:pre-wrap;padding:9px 12px;background:var(--soot)}
 #c-cases{margin:0;padding:0;list-style:none;display:grid;gap:3px;font:13.5px/1.5 var(--mono)}
 #c-cases li{padding:5px 11px;background:var(--soot);border-left:4px solid var(--line)}
-#c-io{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:15px;line-height:1.45}#c-io[hidden]{display:none}#c-io dt{color:var(--dim)}#c-io dd{margin:0}
+.io{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:15px;line-height:1.45}.io[hidden]{display:none}.io dt{color:var(--dim)}.io dd{margin:0}
 #c-panel.roomy .numbered{flex:0 0 330px}#c-panel.roomy #c-example{max-height:210px;overflow:auto}
 #c-cases li:has(button){padding:0}
 #c-cases li button{display:flex;gap:12px;justify-content:space-between;width:100%;padding:6px 11px;background:none;border:0;font:inherit;text-align:left}
 #c-cases li button.on{background:var(--lamp)}
+#c-cases li p{margin:0;padding:8px 11px 10px;white-space:pre-line;font:13.5px/1.5 var(--mono);color:var(--dim);border-top:1px solid var(--line)}
+#c-suspects h3{font-size:25px;color:var(--sodium)}#c-suspects p{margin:3px 0 10px}#c-suspects[hidden]{display:none}
+#c-names button{display:grid;text-align:left}#c-names small{color:var(--dim)}
 #c-versions{display:grid;gap:6px;font-size:15px}#c-versions[hidden]{display:none}
 #c-bars{display:flex;align-items:flex-end;gap:4px;height:52px;border-bottom:1px solid var(--line)}
 #c-bars i{width:18px;min-height:3px;background:var(--trace);font:700 12px/1 var(--mono);color:var(--soot);text-align:center;padding-top:3px;font-style:normal}

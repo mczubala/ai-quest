@@ -1,6 +1,8 @@
 title = "Nieznany obiekt"
 goal = "Dokumenty do działów, a wszystko, czego nie znamy, do pieca."
 log = "Kazała palić próbki. Kazała, głosem z głośnika, którego nie ma na żadnym planie."
+gets = 'doc: string "invoice" (faktura), "contract" (umowa) albo coś nieznanego, np. "sample"'
+gives = '"finance" (Finanse), "legal" (Prawnicy) albo "trash" (Piec)'
 fail_tip = "Leci KeyError, bo klucza „sample” nie ma w ROUTES. Zamień [doc] na .get(doc, \"trash\")."
 hint = "return ROUTES.get(doc, \"trash\")"
 learned = "dict i .get()"

@@ -1,6 +1,8 @@
 title = "Przepustki"
 goal = "Każda osoba ma dostać przepustkę z imieniem, na przykład Ola-2026."
 log = "Wśród przepustek na 2026 rok jest jedna bez zdjęcia. Numer stanowiska: Twój."
+gets = 'name: string z imieniem, np. "Ola"'
+gives = 'string imię-rok, np. "Ola-2026"'
 fail_tip = "Na każdej etykiecie jest słowo „name” zamiast imienia. Weź name w klamry, tak jak year."
 hint = "return f\"{name}-{year}\""
 learned = "f-string"

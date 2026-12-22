@@ -1,6 +1,8 @@
 title = "Powyżej tysiąca"
 goal = "Śledczy chce zobaczyć tylko przelewy powyżej 1000 zł."
 log = "Duże przelewy idą na jedno konto. Tytuł zawsze ten sam: na okna dla ORY. Tu nie ma okien."
+gets = 'docs: lista dictów, np. {"id": 1, "amount": 250}'
+gives = 'lista tych dictów, które mają amount powyżej 1000'
 fail_tip = "Teraz przechodzą wszystkie elementy. Dopisz filtr przed ostatnim nawiasem: if doc[\"amount\"] > 1000"
 hint = "return [doc for doc in docs if doc[\"amount\"] > 1000]"
 learned = "list comprehension"

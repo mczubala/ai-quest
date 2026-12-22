@@ -1,6 +1,8 @@
 title = "Osiem naraz"
 goal = "Zeskanuj 8 dokumentów w 2 sekundy. Teraz trwa to 8."
 log = "Osiem skanów, osiem razy ta sama twarz. ORA mówi, że zmiana kończy się, gdy przyjdzie następna osoba. Witaj na zmianie."
+gets = 'docs: lista numerów dokumentów, np. [1, 2, 3]. await scan(doc) skanuje jeden przez sekundę'
+gives = 'lista tekstów, które zwrócił scan'
 fail_tip = "Kod czeka na każdy skan osobno. Usuń pętlę i resztę, a w zamian wpisz linię z podpowiedzi."
 hint = "return await asyncio.gather(*[scan(doc) for doc in docs])"
 learned = "async i asyncio.gather"

@@ -1,6 +1,8 @@
 title = "Próg podejrzeń"
 goal = "ORA ocenia ludzi. Ustaw threshold tak, by trafnie ocenić 10 z 12 osób."
 log = "ORA daje każdemu liczbę od 0 do 1. Wczoraj miałem 0.31. Dziś 0.58. Nic nie robię inaczej."
+gets = 'score: float od 0 do 1, im więcej, tym bardziej podejrzany'
+gives = 'True (Zablokowane) albo False (Wypłacone)'
 fail_tip = "Threshold 0.9 przepuszcza prawie wszystkich oszustów. Wpisz mniejszą liczbę i zobacz, co się zmieni."
 hint = "Spróbuj liczby w okolicy 0.5 albo 0.6."
 learned = "threshold modelu AI"

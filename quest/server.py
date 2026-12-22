@@ -8,7 +8,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import city, drone, game, street, workshop
+from . import case, city, drone, game, street, workshop
 
 PORT = 8421
 WEB = Path(__file__).parent / "web"
@@ -46,6 +46,13 @@ ACTIONS = {
     "drone-release": lambda b: drone.release(b["code"]),
     "drone-patrol": lambda b: drone.patrol(),
     "drone-peek": lambda b: drone.peek(),
+    "case": lambda b: case.view(),
+    "case-start": lambda b: case.start(),
+    "case-pick": lambda b: case.pick(b["number"]),
+    "case-eval": lambda b: case.evaluate(b["code"]),
+    "case-ask": lambda b: case.interrogate(b["code"]),
+    "case-accuse": lambda b: case.accuse(b["name"]),
+    "case-peek": lambda b: case.peek(),
     "editor": lambda b: workshop.open_in_editor(),
 }
 

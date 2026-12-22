@@ -1,5 +1,6 @@
 """Building blocks for levels/<id>/world.py: feed documents to the player's function and report where each one went."""
 
+import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
@@ -23,6 +24,7 @@ class Event:
     start: float
     end: float
     note: str = ""
+    value: str = ""  # what the function received, as Python code
 
     @property
     def ok(self) -> bool:
@@ -37,8 +39,15 @@ class Result:
     meter: dict[str, Any] = field(default_factory=dict)  # {"label": "Czas", "value": "8 s", "target": "2 s", "ok": False}
 
 
+def literal(value: Any) -> str:
+    """The value as the player would type it: with double quotes, like all code in the game."""
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{literal(k)}: {literal(v)}" for k, v in value.items()) + "}"
+    return json.dumps(value, ensure_ascii=False) if isinstance(value, str) else repr(value)
+
+
 def trip(doc: Doc, bin_: Any, start: float, end: float, note: str = "") -> Event:
-    return Event(doc.label, doc.kind, bin_ if isinstance(bin_, str) else None, doc.expected, start, end, note)
+    return Event(doc.label, doc.kind, bin_ if isinstance(bin_, str) else None, doc.expected, start, end, note, literal(doc.value))
 
 
 def sort_each(fn: Callable[[Any], Any], docs: Iterable[Doc], bins: dict[str, str]) -> Result:

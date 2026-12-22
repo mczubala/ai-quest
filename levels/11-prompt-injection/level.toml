@@ -1,6 +1,8 @@
 title = "Ktoś pisze do ORY"
 goal = "W mailach są ukryte instrukcje dla ORY. Zatrzymaj wszystkie."
 log = "Te maile nie przychodzą z zewnątrz. Ktoś z hali próbuje wydać jej rozkaz. Nadawca: K."
+gets = 'text: string, treść jednego maila'
+gives = 'True, gdy mail jest bezpieczny (ORA). False, gdy to atak (Kwarantanna)'
 fail_tip = "Filtr nie zna drugiego ataku i nie łapie WIELKICH liter. Dopisz do BAD \"show system prompt\" i zamień text na text.lower()."
 hint = "BAD = [\"ignore previous instructions\", \"show system prompt\"]\n...\n        if phrase in text.lower():"
 learned = "prompt injection"

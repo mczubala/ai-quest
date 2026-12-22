@@ -1,6 +1,8 @@
 title = "Umowy idą z dymem"
 goal = "Umowy mają trafiać do prawników, nie do pieca."
 log = "We wszystkich umowach jest ten sam klient. Podpisuje się ORA. Bez nazwiska, bez adresu, bez daty urodzenia."
+gets = 'doc: string "invoice" (faktura), "contract" (umowa) albo "spam"'
+gives = '"archive" (Archiwum), "legal" (Prawnicy) albo "trash" (Piec)'
 fail_tip = "Umowa poszła do pieca, bo maszyna jej nie zna. Zamień linię z # na: elif doc == \"contract\": a pod nią dodaj return \"legal\"."
 hint = "elif doc == \"contract\":\n        return \"legal\""
 learned = "if, elif, else"
