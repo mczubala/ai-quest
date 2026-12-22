@@ -1,5 +1,11 @@
 # Patch notes
 
+## v3.0 — Warsztat
+- Obok hali jest Warsztat: prawdziwy projekt w Pythonie z plikami, terminalem, pytest, mypy i CI. Leży w `player/ora`, więc możesz go też otworzyć w swoim edytorze.
+- 8 zleceń z codziennej pracy: traceback, moduły, czerwone testy, własny test przed naprawą, type hints, cicha usterka, klucz API i odpowiedzi modelu w Pydantic.
+- Kliknij miejsce w traceback, a otworzy się plik na winnej linii.
+- Projekt rośnie i zostają w nim Twoje poprawki. Za zlecenie jest 400 kWh i kolejna notatka K.
+
 ## v2.1 — Incydenty
 - Naprawione maszyny nie są naprawione na zawsze. Trzy dni po naprawie maszyna bez zaliczonego trybu awaryjnego sama staje. Na pasku ma czerwoną przerywaną ramkę, a gra otwiera ją na start.
 - Stojąca maszyna nie daje energii, dopóki nie naprawisz jej w trybie awaryjnym: z pamięci, bez podpowiedzi, na czas. Tak wraca umiejętność sprzed kilku dni, zanim zdąży wyparować.

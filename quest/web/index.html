@@ -11,11 +11,12 @@
 <body>
 <header>
   <h1>Zakład 9</h1>
-  <nav id="line" aria-label="Maszyny"></nav>
+  <div class="places"><button id="go-hall" class="on">Hala</button><button id="go-bench">Warsztat</button></div>
+  <nav id="line" aria-label="Maszyny i zlecenia"></nav>
   <button id="shop-open" class="energy"><b id="coins">0</b> kWh <small id="rate"></small></button>
   <button id="sound">Dźwięk</button>
 </header>
-<main>
+<main id="hall">
   <section class="stage">
     <div class="goal"><div><h2 id="title"></h2><p id="goal"></p></div><p id="heat" class="heat" hidden></p></div>
     <canvas id="factory" aria-label="Hala: taśma z dokumentami, maszyna i skrzynki"></canvas>
@@ -51,9 +52,43 @@
     </dialog>
   </section>
 </main>
+<main id="bench" hidden>
+  <section class="ticket">
+    <div id="b-job">
+      <h2 id="b-title"></h2>
+      <p id="b-ticket" class="pre"></p>
+      <ol id="b-ci" hidden></ol>
+      <p id="b-say" role="status" aria-live="polite" hidden></p>
+      <div class="lesson"><h3 id="b-learned"></h3><p id="b-lesson"></p>
+        <div class="tabs"><button data-btab="example">Przykład</button><button data-btab="csharp">To samo w C#</button></div>
+        <pre id="b-example"></pre></div>
+    </div>
+    <div id="b-win" hidden>
+      <div class="marks"><i class="on"></i></div>
+      <h2>Zlecenie zamknięte</h2>
+      <p id="b-prize"></p>
+      <blockquote id="b-log"></blockquote>
+      <div class="actions"><button id="b-next" class="go">Następne zlecenie</button></div>
+      <div class="rate"><span>Jak było?</span><button data-brate="fire">Mocne</button><button data-brate="meh">Może być</button><button data-brate="boring">Nuda</button></div>
+    </div>
+    <div class="actions" id="b-actions"><button id="b-submit" class="go">Oddaj zlecenie</button><button id="b-hint">Podpowiedź</button><button id="b-reset">Od nowa</button></div>
+  </section>
+  <section class="files">
+    <div class="filebar"><div id="b-files" role="tablist" aria-orientation="vertical" aria-label="Pliki projektu"></div><button id="b-editor">Otwórz w edytorze</button></div>
+    <div class="editor numbered"><div id="b-paint" aria-hidden="true"></div><textarea id="b-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Zawartość pliku"></textarea></div>
+    <p id="b-explain" class="note"></p>
+    <div class="term" id="b-term">
+      <div id="b-out" role="log" aria-label="Wynik poleceń"></div>
+      <form id="b-form"><label for="b-line">ora $</label><input id="b-line" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Polecenie"></form>
+    </div>
+    <div class="chips" id="b-chips"></div>
+  </section>
+</main>
 <dialog id="shop" aria-labelledby="shop-title"><h2 id="shop-title">Rozdzielnia</h2><p>Energią z naprawionych maszyn włączasz kolejne części zakładu. Każda zwiększa produkcję o 25%.</p><div id="goods"></div><div class="actions"><button id="shop-close">Zamknij</button></div></dialog>
 <script src="/explain.js"></script>
+<script src="/shared.js"></script>
 <script src="/factory.js"></script>
+<script src="/bench.js"></script>
 <script src="/game.js"></script>
 </body>
 </html>

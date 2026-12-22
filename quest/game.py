@@ -35,12 +35,22 @@ class LevelSave:
 
 
 @dataclass
+class JobSave:
+    """One job in the workshop (quest/workshop.py)."""
+    done: bool = False
+    peeked: bool = False
+    runs: int = 0  # CI runs
+
+
+@dataclass
 class Game:
     coins: float = 0
     levels: dict[str, LevelSave] = field(default_factory=dict)
     shop: list[str] = field(default_factory=list)
     play_days: list[str] = field(default_factory=list)
     paid_until: float = field(default_factory=time.time)
+    jobs: dict[str, JobSave] = field(default_factory=dict)
+    project_job: str = ""  # the job whose files are already in player/ora
 
     @classmethod
     def load(cls) -> "Game":
@@ -48,6 +58,7 @@ class Game:
             return cls()
         raw = json.loads(SAVE.read_text())
         raw["levels"] = {k: LevelSave(**v) for k, v in raw["levels"].items()}
+        raw["jobs"] = {k: JobSave(**v) for k, v in raw.get("jobs", {}).items()}
         return cls(**raw)
 
     def store(self) -> None:

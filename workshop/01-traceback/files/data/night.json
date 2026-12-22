@@ -1,0 +1,7 @@
+[
+  {"hour": 22, "machine": "taśma", "kwh": 12},
+  {"hour": 23, "machine": "piec", "kwh": 14},
+  {"hour": 0, "machine": "skaner", "kwh": 8},
+  {"hour": 2, "machine": "taśma", "kwh": 6},
+  {"hour": 3, "machine": "pod podłogą", "kwh": 90}
+]

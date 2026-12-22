@@ -1,0 +1,31 @@
+title = "Kiedy kończy się noc"
+ticket = """Funkcja is_night mówi, czy dana godzina należy do nocnej zmiany. Zmiana trwa od 22 do 6 rano. K. napisał do niej testy i zostawił je czerwone.
+
+Uruchom pytest, przeczytaj, czego testy oczekują, i popraw kod. Testów nie zmieniaj: to one mają rację."""
+learned = "praca z pytest"
+lesson = """pytest sam znajduje pliki test_*.py i funkcje test_*. Linia z > to asercja, która padła. Linie z E pokazują, co wyszło naprawdę. Na dole jest lista porażek. pytest -x zatrzymuje się na pierwszej, a pytest -k noon uruchamia tylko testy z noon w nazwie."""
+example = """
+>   assert rabat(100) == 90
+E   assert 100 == 90
+E    +  where 100 = rabat(100)
+
+# Test chciał 90, funkcja oddała 100.
+"""
+csharp = """
+[Fact]
+public void Rabat() => Assert.Equal(90, Rabat(100));
+
+# W pytest wystarczy funkcja i zwykły assert:
+def test_rabat():
+    assert rabat(100) == 90
+"""
+commands = ["pytest", "pytest -x", "pytest -k noon"]
+open = "ora/shift.py"
+hints = [
+  "Padają testy dla 23 i 3. Podstaw 23: czy liczba może być naraz co najmniej 22 i mniejsza niż 6?",
+  "Noc jest przed północą albo po niej, więc w ora/shift.py zamień and na or.",
+]
+log = "Noc kończy się o 6. Tak mówi kod. Zegar na hali od marca nie zgadza się z kodem, a ja ufam zegarowi coraz mniej."
+
+[skills]
+pytest = 2

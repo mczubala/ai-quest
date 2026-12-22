@@ -1,0 +1,36 @@
+title = "Przepustka numer 12"
+ticket = """Ktoś odbił się przepustką, której nie ma w bazie, i bramka zgasła. Program działa dla znanych numerów, więc testy tego nie złapały. mypy złapie.
+
+Uruchom go, przeczytaj, co znalazł, i popraw greeting. Dla nieznanego numeru ma oddać tekst: Nieznana przepustka: 12"""
+learned = "type hints i mypy"
+lesson = """Python nie sprawdza typów w czasie działania. Robi to osobne narzędzie, które czyta kod bez uruchamiania: mypy albo pyright. Badge | None znaczy: przepustka albo nic. Po if badge is None: return ... mypy wie już, że dalej to na pewno Badge."""
+example = """
+def znajdz(nazwa: str) -> Kubek | None: ...
+
+kubek = znajdz("niebieski")
+kubek.kolor             # mypy: "None" has no attribute
+
+if kubek is None:
+    return "nie ma"
+kubek.kolor             # teraz dobrze
+"""
+csharp = """
+Badge? badge = FindBadge(12);
+badge.Owner;   // CS8602: możliwy null
+
+// Badge | None to Badge? z nullable reference types.
+// mypy jest osobnym programem, nie częścią kompilacji.
+// @dataclass to mniej więcej record.
+"""
+commands = ["mypy ora", "python gate.py"]
+open = "ora/badges.py"
+hints = [
+  "find_badge może oddać None, a greeting od razu sięga po badge.owner. Sprawdź to wcześniej: if badge is None:",
+  "Przed ostatnią linią greeting dodaj if badge is None: i pod spodem return f\"Nieznana przepustka: {number}\".",
+]
+log = "Przepustki numer 12 nie ma w bazie. Mimo to co rano o 5:58 ktoś się nią odbija. Zawsze na wyjściu. Nigdy na wejściu."
+
+mypy = true
+
+[skills]
+typing = 3

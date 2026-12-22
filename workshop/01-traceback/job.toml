@@ -1,0 +1,31 @@
+title = "Raport pada o świcie"
+ticket = """K. zostawił w terminalu program, który co rano drukuje raport z nocy. Dziś zamiast raportu jest ściana czerwonego tekstu.
+
+Uruchom go, znajdź przyczynę i popraw. Gotowe, gdy python main.py wypisze raport z sumą energii."""
+learned = "czytanie traceback"
+lesson = """Traceback czytaj od dołu. Ostatnia linia mówi, co się stało. Tuż nad nią jest plik i numer linii, w której to wybuchło. Wyżej widać, kto kogo wywołał. Kliknij miejsce w terminalu, a otworzę ten plik."""
+example = """
+File "sklep.py", line 9, in rachunek
+    return ceny["herbata"]
+KeyError: 'herbata'
+
+# Co: w słowniku nie ma klucza 'herbata'
+# Gdzie: sklep.py, linia 9
+"""
+csharp = """
+// W C# stack trace zaczyna się od błędu:
+KeyNotFoundException: 'herbata'
+   at Sklep.Rachunek() in Sklep.cs:line 9
+
+// W Pythonie jest odwrotnie: błąd na dole.
+"""
+commands = ["python main.py", "cat data/night.json"]
+open = "main.py"
+hints = [
+  "Ostatnia linia to KeyError: 'energy'. Program szuka w odczycie klucza energy. Zajrzyj do data/night.json, jak ten klucz nazywa się naprawdę.",
+  "Popraw ora/energy.py, linia 4: row[\"kwh\"] zamiast row[\"energy\"].",
+]
+log = "Maszyny razem biorą 40. Raport mówi 130. Dopisałem wiersz, którego długo nie chciałem nazwać: pod podłogą."
+
+[skills]
+python_idioms = 1

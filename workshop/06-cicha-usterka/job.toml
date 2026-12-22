@@ -1,0 +1,33 @@
+title = "Wtorek pamięta poniedziałek"
+ticket = """Dziennik miesza dni. Wpis z poniedziałku pojawia się też we wtorek. Nie ma błędu, nie ma czerwonego tekstu, mypy milczy.
+
+Uruchom python week.py i popraw ora/journal.py tak, żeby każdy dzień miał własną listę. Gdy ktoś poda swoją listę, wpis ma trafić do niej."""
+learned = "debugowanie bez błędu"
+lesson = """Gdy nic nie wybucha, zgadujesz i sprawdzasz: dodaj print albo zapytaj, czy to ten sam obiekt (a is b). Tu czeka najsłynniejsza pułapka Pythona. Wartość domyślna parametru powstaje raz, przy def, a nie przy każdym wywołaniu."""
+example = """
+def dodaj(rzecz, torba={}):    # jedna torba na zawsze
+    ...
+
+def dodaj(rzecz, torba=None):
+    if torba is None:
+        torba = {}             # nowa przy każdym wywołaniu
+    ...
+"""
+csharp = """
+// C# nie pozwala na taki parametr:
+void Add(string text, List<string> journal = new())  // błąd
+
+// Dlatego z C# nie znasz tej pułapki.
+void Add(string text, List<string>? journal = null)
+    => (journal ??= []).Add(text);
+"""
+commands = ["python week.py", "python -c \"from ora.journal import add_entry; print(add_entry('a') is add_entry('b'))\""]
+open = "ora/journal.py"
+hints = [
+  "Drugie polecenie wypisuje True: obie listy to jeden obiekt. Powstał raz, w linii z def.",
+  "Zmień parametr na journal=None, a na początku funkcji dodaj if journal is None: i pod spodem journal = [].",
+]
+log = "Dwa dni w jednym wpisie. Uznałem, że to błąd w pamięci programu. Potem sprawdziłem swoją."
+
+[skills]
+python_idioms = 2

@@ -8,7 +8,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import game
+from . import game, workshop
 
 PORT = 8421
 WEB = Path(__file__).parent / "web"
@@ -22,6 +22,14 @@ ACTIONS = {
     "peek": lambda b: game.peek(b["level"]),
     "buy": lambda b: game.buy(b["item"]),
     "rate": lambda b: game.rate(b["level"], b["rating"]),
+    "jobs": lambda b: workshop.view(),
+    "save": lambda b: workshop.save(b["file"], b["text"]),
+    "terminal": lambda b: workshop.terminal(b["line"]),
+    "submit": lambda b: workshop.submit(),
+    "job-hint": lambda b: workshop.hint(b["number"]),
+    "job-reset": lambda b: workshop.reset(),
+    "job-rate": lambda b: workshop.rate(b["job"], b["rating"]),
+    "editor": lambda b: workshop.open_in_editor(),
 }
 
 

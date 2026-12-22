@@ -1,45 +1,6 @@
 "use strict";
-const $ = id => document.getElementById(id);
-const TOKEN = document.querySelector("meta[name=quest-token]").content;
-
-async function api(action, body = {}) {
-  let res;
-  try { res = await fetch(`/api/${action}`, { method: "POST", headers: { "X-Quest-Token": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
-  catch { throw new Error("Gra jest zamknięta. Uruchom ją jeszcze raz w terminalu: uv run quest"); }
-  if (res.status === 403) { location.reload(); throw new Error("Odświeżam stronę..."); }
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error);
-  return data;
-}
-
-const Sound = {
-  on: localStorage.sound !== "off", ctx: null,
-  // Relay clicks and low tones. A streak climbs the scale.
-  play(name, streak = 1) {
-    if (!this.on) return;
-    this.ctx ??= new AudioContext();
-    const scale = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27], hit = 220 * 2 ** (scale[Math.min(streak, 12) - 1] / 12);
-    const tunes = { hit: [[hit, 0, "triangle"], [hit * 2, .03, "sine"]], wrong: [[98, 0, "sawtooth"], [92, .02, "sawtooth"]], boom: [[70, 0, "sawtooth"], [46, .06, "square"], [32, .16, "sawtooth"]],
-      mark: [[330 * streak, 0, "triangle"], [165, 0, "sine"]], win: [[110, 0, "sawtooth"], [165, .08, "sawtooth"], [220, .16, "triangle"], [330, .3, "triangle"]], power: [[55, 0, "sawtooth"], [110, .12, "triangle"]], tick: [[1200, 0, "square"]] };
-    for (const [hz, at, type] of tunes[name] || []) {
-      const osc = this.ctx.createOscillator(), vol = this.ctx.createGain(), t = this.ctx.currentTime + at, long = name === "tick" ? .03 : .34;
-      osc.type = type; osc.frequency.value = hz; vol.gain.setValueAtTime(type === "sine" || type === "triangle" ? .1 : .045, t); vol.gain.exponentialRampToValueAtTime(.001, t + long);
-      osc.connect(vol).connect(this.ctx.destination); osc.start(t); osc.stop(t + long);
-    }
-  },
-};
-
 let world, level, busy = false, errorLine = null, hints = 0, fails = 0, execLine = null, replay = false, hard = null;
-const wait = ms => new Promise(done => setTimeout(done, ms));
-const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-
 // ---------- editor ----------
-const TOKENS = /(#.*)|([fF]?"[^"\n]*"?|[fF]?'[^'\n]*'?)|\b(def|return|if|elif|else|for|in|not|and|or|import|from|try|except|async|await|while|True|False|None|break|continue|pass|lambda)\b|\b(\d+(?:\.\d+)?)\b|(\w+)(?=\()/g;
-function color(code) {
-  let out = "", at = 0;
-  for (const m of code.matchAll(TOKENS)) { out += esc(code.slice(at, m.index)) + `<span class="${"csknf"[[1, 2, 3, 4, 5].findIndex(i => m[i] !== undefined)]}">${esc(m[0])}</span>`; at = m.index + m[0].length; }
-  return out + esc(code.slice(at));
-}
 const code = $("code");
 function paint() {
   const cls = i => i === errorLine ? " err" : i === execLine ? " exec" : "";
@@ -82,16 +43,10 @@ $("time").oninput = () => Factory.seek($("time").value / 1000 * Factory.end);
 $("time").onkeydown = e => { const dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (dir) { e.preventDefault(); Factory.move(dir); } };
 $("back").onclick = () => Factory.move(-1); $("forward").onclick = () => Factory.move(1); $("toggle").onclick = () => Factory.toggle();
 
-function insert(text) { document.execCommand("insertText", false, text); }  // keeps undo working
 code.addEventListener("input", () => { errorLine = null; if (replay && !busy) { eject(); Factory.show(level.bins, waiting); } paint(); explain(); });
 code.addEventListener("scroll", paint);
 document.addEventListener("selectionchange", () => { if (document.activeElement === code && !busy) explain(); });
-code.addEventListener("keydown", e => {
-  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); }
-  else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); insert("    "); }
-  else if (e.key === "Enter") { e.preventDefault(); const line = code.value.slice(0, code.selectionStart).split("\n").pop(); insert("\n" + line.match(/^ */)[0] + (line.trimEnd().endsWith(":") ? "    " : "")); }
-  else if (e.key === "Backspace" && code.selectionStart === code.selectionEnd) { const before = code.value.slice(0, code.selectionStart).split("\n").pop(); if (before && !before.trim() && before.length % 4 === 0) { e.preventDefault(); code.setSelectionRange(code.selectionStart - 4, code.selectionStart); insert(""); if (code.selectionStart !== code.selectionEnd) document.execCommand("delete"); } }
-});
+editorKeys(code, () => run());
 
 // ---------- screen ----------
 function say(text, mood = "") { $("say").textContent = text; $("say").className = `say ${mood}`; }
@@ -105,7 +60,7 @@ function countTo(target) {
 }
 function drawTop() {
   countTo(world.coins); $("rate").textContent = world.per_hour ? `+${world.per_hour}/h` : "";
-  $("line").replaceChildren(...world.levels.map((lv, i) => {
+  if (!Bench.shown) $("line").replaceChildren(...world.levels.map((lv, i) => {
     const b = document.createElement("button");
     b.innerHTML = `${i + 1}<small>${lv.stars ? pips(lv.stars) : ""}</small>`;
     b.title = !lv.open ? "Napraw najpierw poprzednią maszynę" : lv.incident ? `${lv.title} (incydent: stoi, aż naprawisz ją w trybie awaryjnym)` : lv.hard ? `${lv.title} (tryb awaryjny zaliczony)` : lv.title;
@@ -240,6 +195,7 @@ $("hint").onclick = async () => {
   else if (hints === 2) { say(level.hint); $("hint").textContent = level.stars ? "Pokaż rozwiązanie" : "Rozwiązanie (niższa ocena)"; }
   else { const { solution } = await api("peek", { level: level.id }); $("printed").hidden = false; $("printed").textContent = solution; say("Rozwiązanie jest pod przyciskami. Przepisz je ręcznie, wtedy zostanie w głowie."); }
 };
+$("go-hall").onclick = async () => { if (!Bench.shown) return; Bench.hide(); await refresh(); };
 $("sound").onclick = () => { Sound.on = !Sound.on; localStorage.sound = Sound.on ? "on" : "off"; $("sound").classList.toggle("off", !Sound.on); Sound.play("hit"); };
 $("sound").classList.toggle("off", !Sound.on);
 
@@ -259,6 +215,7 @@ $("shop-close").onclick = () => $("shop").close();
     world = await api("state");
     const todo = world.levels.find(l => l.incident) || world.levels.find(l => l.open && !l.stars) || world.levels.at(-1);
     await open(todo.id);
+    if (location.hash === "#warsztat") await Bench.show();
     if (world.earned > 0 && !world.incident) say(`Gdy Cię nie było, hala wyprodukowała ${world.earned} kWh.`, "good");
   } catch (err) { say(err.message, "bad"); }
 })();

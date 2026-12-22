@@ -1,0 +1,37 @@
+title = "Odpowiedź: wysoki"
+ticket = """ORA ocenia, czy dokument to oszustwo, i ma oddawać liczbę od 0 do 1. Czasem odpowiada słowem. Czasem liczbą 17.
+
+Program ma to przeżyć. parse_verdict ma oddać Verdict dla dobrej odpowiedzi, a None dla złej. verdicts.py umie już przekazać None człowiekowi."""
+learned = "Pydantic i odpowiedzi modelu"
+lesson = """Model językowy to zewnętrzny system, który czasem kłamie w formacie. Pydantic sprawdza jego odpowiedź na granicy: opisujesz kształt w klasie, a zła odpowiedź rzuca ValidationError. Tak działa structured output w prawdziwych projektach."""
+example = """
+from pydantic import BaseModel, Field, ValidationError
+
+class Pogoda(BaseModel):
+    wilgotnosc: int = Field(ge=0, le=100)   # od 0 do 100
+
+try:
+    Pogoda.model_validate_json('{"wilgotnosc": 300}')
+except ValidationError:
+    print("bzdura")
+"""
+csharp = """
+public record Verdict([Range(0, 1)] double Fraud);
+JsonSerializer.Deserialize<Verdict>(json);
+
+# Deserialize nie sprawdza [Range], robi to osobna walidacja.
+# Pydantic parsuje i waliduje w jednym kroku.
+"""
+commands = ["python verdicts.py", "pytest", "mypy ora"]
+open = "ora/verdict.py"
+hints = [
+  "Są dwie usterki. ValidationError dla słowa złapiesz przez try i except w parse_verdict. Zakres dla 17 opisz przy polu: Field(ge=0, le=1).",
+  "Zaimportuj Field i ValidationError z pydantic. Pole: fraud: float = Field(ge=0, le=1). W funkcji: try: return Verdict.model_validate_json(text), a potem except ValidationError: return None. Typ wyniku to Verdict | None.",
+]
+log = "Zapytałem ORĘ, czy jestem oszustem. Odpowiedziała: wysoki. To nie jest liczba. Pierwszy raz odmówiła mi odpowiedzi."
+
+mypy = true
+
+[skills]
+pydantic = 2
+ai_security = 1

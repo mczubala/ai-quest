@@ -1,0 +1,36 @@
+title = "Alarm, którego nie słychać"
+ticket = """K. napisał moduł alarmów, ale nikt go nie podłączył. Raport ma pod spodem wypisać alarm dla każdego odczytu powyżej 50 kWh:
+
+ALARM 3:00 pod podłogą 90 kWh
+
+Uważaj: moduł K. przy okazji drukuje swój własny test. W raporcie ma go nie być."""
+learned = "moduły, import i __main__"
+lesson = """Plik to moduł, folder to package. Import wykonuje cały plik od góry do dołu, razem z print na końcu. Kod, który ma ruszyć tylko przy bezpośrednim uruchomieniu, chowa się pod if __name__ == "__main__"."""
+example = """
+# kawa.py
+def zaparz(gramy):
+    return f"kawa z {gramy} g"
+
+if __name__ == "__main__":
+    print(zaparz(18))   # tylko: python kawa.py
+
+# rano.py
+from kawa import zaparz
+"""
+csharp = """
+// Import w C# niczego nie uruchamia:
+using Ora.Alarms;
+
+// W Pythonie import to wykonanie pliku.
+// if __name__ == "__main__" gra rolę metody Main.
+"""
+commands = ["python main.py", "python ora/alarms.py"]
+open = "ora/alarms.py"
+hints = [
+  "W main.py dodaj na górze: from ora.alarms import find_alarms. Potem przejdź pętlą for po find_alarms(rows, 50) i wypisz każdy odczyt przez print z f-stringiem.",
+  "Na dole ora/alarms.py wstaw linię if __name__ == \"__main__\": i zrób wcięcie dla dwóch linii testu pod nią. Alarm to print(f\"ALARM {row['hour']}:00 {row['machine']} {row['kwh']} kWh\").",
+]
+log = "Alarm o 3:00 dzwoni co noc. Wyłączałem go jedenaście razy. Potem znalazłem schemat. Nie ma na nim wyłącznika."
+
+[skills]
+python_idioms = 2

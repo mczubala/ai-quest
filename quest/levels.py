@@ -1,7 +1,6 @@
 """Factory levels: every level is a folder levels/<id>/ with level.toml, code.py, solution.py and world.py."""
 
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -66,10 +65,7 @@ def run_level(level: Level, code: str) -> dict:
     cmd = [sys.executable, "-m", "quest.play_level", str(level.dir)]
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            if sys.platform == "darwin" and "QUEST_SANDBOXED" not in os.environ:
-                out = sandbox.run(cmd, Path(tmp), stdin=code, timeout=TIMEOUT)
-            else:
-                out = subprocess.run(cmd, cwd=tmp, input=code, capture_output=True, text=True, timeout=TIMEOUT)
+            out = sandbox.run_player(cmd, Path(tmp), stdin=code, timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
             return failure("Maszyna się zawiesiła. Pewnie pętla, która nigdy się nie kończy.")
     try:

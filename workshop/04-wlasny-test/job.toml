@@ -1,0 +1,36 @@
+title = "Noc bez odczytów"
+ticket = """14 marca nie zapisał się ani jeden odczyt i statystyki padły. Pusta noc ma dawać średnią 0.
+
+Najpierw dopisz w tests/test_stats.py test, który to odtwarza, i zobacz, że jest czerwony. Dopiero potem popraw ora/stats.py. CI podstawi starą wersję i sprawdzi, czy Twój test ją złapie."""
+learned = "test przed naprawą"
+lesson = """Zgłoszony błąd najpierw zamienia się w test. Czerwony test dowodzi, że rozumiesz usterkę. Zielony dowodzi, że ją naprawiłeś, i pilnuje, żeby nie wróciła. Test to funkcja z nazwą od test_, a w niej assert: to, co jest, == to, co ma być."""
+example = """
+def test_rabat_dla_pustego_koszyka():
+    assert rabat([]) == 0
+
+# if na początku funkcji łapie przypadek szczególny:
+def rabat(koszyk):
+    if not koszyk:      # pusta lista
+        return 0
+    return max(koszyk) * 0.1
+"""
+csharp = """
+[Fact]
+public void EmptyNight() => Assert.Equal(0, Average([]));
+
+// if (!rows.Any()) return 0;
+# W Pythonie pusta lista jest "fałszywa":
+if not rows:
+    return 0
+"""
+commands = ["pytest", "pytest tests/test_stats.py"]
+open = "tests/test_stats.py"
+hints = [
+  "Pusta noc to pusta lista: average([]). Dopisz drugi test, który sprawdza, że wynik to 0, i uruchom pytest. Zobaczysz ZeroDivisionError.",
+  "Test: def test_empty_night(): i pod spodem assert average([]) == 0. Naprawa na początku average: if not rows: i pod spodem return 0.",
+]
+log = "Z 14 marca nie ma ani jednego odczytu. System twierdzi, że tej nocy nie było. Mam po niej bliznę."
+
+[skills]
+pytest = 2
+python_idioms = 1

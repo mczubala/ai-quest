@@ -25,9 +25,20 @@ Fixed machines unlock **Tryb awaryjny** (emergency mode): the fault comes back, 
 
 Each level teaches one new thing and needs one to three changed lines. The first twelve go from `return` and `elif` to a model threshold, RAG retrieval, retries, prompt injection and `asyncio.gather`. Each is rated out of three: fix it, fix it without looking at the solution, fix it in few lines.
 
+### The workshop
+
+The **Warsztat** tab teaches the work around the code. You take over a small real project in `player/ora` that grows with every job: files, a terminal and CI.
+
+- The terminal runs real commands in that project: `python`, `pytest`, `mypy`, `uv run ...` and simple file tools. There is no shell behind it, so no pipes.
+- Click a place in a traceback, a failed test or a mypy error to open the file at that line.
+- **Oddaj zlecenie** runs CI on a clean copy: your tests, types when the job needs them, and a hidden acceptance check. One job also swaps the old bug back in to see whether your test catches it.
+- You can edit the same files in your own editor. The page picks up the changes when you come back to it.
+
+The first eight jobs cover tracebacks, modules, pytest, writing a test before the fix, type hints, a silent bug, API keys and validating model output with Pydantic. Backend, evals and agents come next.
+
 ## The game master
 
-Every night (`uv run quest gm install`, 3:00 by default, via launchd) or on demand (`uv run quest gm run`), Claude looks at how you played and adds up to three levels. It needs macOS and the [Claude Code](https://claude.com/claude-code) CLI.
+Every night (`uv run quest gm install`, 3:00 by default, via launchd) or on demand (`uv run quest gm run`), Claude looks at how you played and adds up to three levels or two workshop jobs. It needs macOS and the [Claude Code](https://claude.com/claude-code) CLI.
 
 1. The engine writes a report: stars, attempts, peeked solutions, ratings and skill gaps weighted by job offers.
 2. In a separate git worktree, `claude -p --restricted` (file tools only, no shell, no web) follows [`gm/GM_PROMPT.md`](gm/GM_PROMPT.md), works through `gm/BACKLOG.md` and writes patch notes.
@@ -44,19 +55,26 @@ levels/<NN-slug>/
     code.py         the broken machine the player starts with
     solution.py     the simplest fix, its length sets the third star
     world.py        feeds documents to the player's function and reports each trip
+workshop/<NN-slug>/
+    job.toml        ticket, lesson, commands, hints, diary entry
+    files/          copied into the project when the job starts
+    solution/       the files the fix changes
+    check.py        hidden acceptance test
+    broken/         optional: the old bug that the player's tests must catch
 quest/
     server.py       local web server, answers only its own page on this computer
     game.py         rating, energy, emergency mode, save file
     levels.py       loads levels and runs player code in a separate process
     play_level.py   that process: runs player code and records every line it executes
     factory.py      helpers for world.py
+    workshop.py     the project on disk, terminal commands, CI
     web/            the page: canvas hall, timeline, editor, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)
 ```
 
-On macOS your code runs under `sandbox-exec` with no network, no file writes outside a temporary folder and a six-second limit. On other systems it runs without that sandbox, as your own user.
+On macOS your code runs under `sandbox-exec` with no network, no file writes outside a temporary folder (or the workshop project) and a time limit. On other systems it runs without that sandbox, as your own user.
 
 ## Commands
 
@@ -64,6 +82,6 @@ On macOS your code runs under `sandbox-exec` with no network, no file writes out
 |---|---|
 | `quest` | opens the game |
 | `quest wish "..."` | tells the game master what you want |
-| `quest selfcheck` | quality gate for all levels and missions |
+| `quest selfcheck` | quality gate for all levels, jobs and missions |
 | `quest gm run \| report \| install \| uninstall` | game master |
 | `quest mission`, `quest status`, `quest submit`, `quest hint`, `quest review` | the older terminal missions in `content/`: 15–40 minute tasks in your own editor, for later |
