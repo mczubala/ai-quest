@@ -1,10 +1,10 @@
 title = "Zrywana linia"
 goal = "Pobierz wszystkie nagrania, choć linia się zrywa."
 log = "Linia pada zawsze dwa razy. Za trzecim ktoś odbiera i milczy."
-fail_tip = "Maszyna próbuje tylko raz. Zmień liczbę w range(1), żeby miała więcej prób."
+fail_tip = "Kod robi tylko jedną próbę. Zmień range(1), żeby było ich więcej."
 hint = "for attempt in range(3):"
-learned = "try, except i ponawianie"
-lesson = "try próbuje coś zrobić, a except mówi, co robić przy błędzie. API modeli AI często się zrywa, więc próbuje się kilka razy. To jest retry."
+learned = "try, except i retry"
+lesson = "try / except to try / catch z C#. API modeli AI często zwraca chwilowe błędy (timeout, rate limit), więc request powtarza się kilka razy. To retry."
 example = '''
 try:
     liczba = int("kot")

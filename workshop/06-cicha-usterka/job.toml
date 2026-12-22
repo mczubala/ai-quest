@@ -2,8 +2,8 @@ title = "Wtorek pamięta poniedziałek"
 ticket = """Dziennik miesza dni. Wpis z poniedziałku pojawia się też we wtorek. Nie ma błędu, nie ma czerwonego tekstu, mypy milczy.
 
 Uruchom python week.py i popraw ora/journal.py tak, żeby każdy dzień miał własną listę. Gdy ktoś poda swoją listę, wpis ma trafić do niej."""
-learned = "debugowanie bez błędu"
-lesson = """Gdy nic nie wybucha, zgadujesz i sprawdzasz: dodaj print albo zapytaj, czy to ten sam obiekt (a is b). Tu czeka najsłynniejsza pułapka Pythona. Wartość domyślna parametru powstaje raz, przy def, a nie przy każdym wywołaniu."""
+learned = "debugowanie bez wyjątku"
+lesson = "Gdy nic nie rzuca wyjątku, stawiasz hipotezę i sprawdzasz: dodaj print albo zapytaj, czy to ten sam obiekt (a is b). Tu czeka najsłynniejsza pułapka Pythona: mutable default argument. Wartość default powstaje raz, przy def, a nie przy każdym wywołaniu."
 example = """
 def dodaj(rzecz, torba={}):    # jedna torba na zawsze
     ...

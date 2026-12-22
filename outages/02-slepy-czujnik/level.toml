@@ -1,12 +1,14 @@
 hack = "02-swiatla"
 title = "Ślepy czujnik"
 call = ["Światła za mostem stanęły.", "Woda zalała czujniki. Zamiast liczby aut przychodzi czasem None. Twój kod tego nie przeżył."]
-goal = "None z czujnika licz jak 0 aut. Reszta bez zmian: dłuższa kolejka, remis dla north."
+goal = "Traktuj None z czujnika jak 0 aut. Reszta bez zmian: dłuższa kolejka, przy remisie north."
+gets = "north, east: int albo None, gdy czujnik milczy"
+gives = "string \"north\" albo \"east\""
 log = "Czujnik mówił None, a my czytaliśmy zero. Przez rok nikt nie zapytał, czy to to samo."
-fail_tip = "None >= 3 kończy się TypeError. Zamień None na 0, zanim zaczniesz porównywać."
+fail_tip = "None >= 3 rzuca TypeError. Zamień None na 0 na początku funkcji, przed porównaniem."
 hint = "Na początku funkcji: north = north or 0. To samo dla east."
-learned = "None i or"
-lesson = "Brakująca wartość to w Pythonie None. Porównanie jej z liczbą to TypeError. Zapis x or 0 daje 0, gdy x jest None. Uwaga: or zamienia też 0 i pusty tekst, tu to nie szkodzi."
+learned = "None i default przez or"
+lesson = "Brak wartości to w Pythonie None (jak null). Porównanie None z liczbą rzuca TypeError. Wyrażenie x or 0 daje default 0, gdy x jest None. Uwaga: or zadziała też dla 0 i pustego stringa. Tutaj to nie szkodzi."
 example = '''
 def powitanie(imie):
     imie = imie or "gość"

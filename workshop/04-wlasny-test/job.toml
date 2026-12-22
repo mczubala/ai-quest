@@ -2,8 +2,8 @@ title = "Noc bez odczytów"
 ticket = """14 marca nie zapisał się ani jeden odczyt i statystyki padły. Pusta noc ma dawać średnią 0.
 
 Najpierw dopisz w tests/test_stats.py test, który to odtwarza, i zobacz, że jest czerwony. Dopiero potem popraw ora/stats.py. CI podstawi starą wersję i sprawdzi, czy Twój test ją złapie."""
-learned = "test przed naprawą"
-lesson = """Zgłoszony błąd najpierw zamienia się w test. Czerwony test dowodzi, że rozumiesz usterkę. Zielony dowodzi, że ją naprawiłeś, i pilnuje, żeby nie wróciła. Test to funkcja z nazwą od test_, a w niej assert: to, co jest, == to, co ma być."""
+learned = "test przed fixem (regression test)"
+lesson = "Zgłoszony bug najpierw zamieniasz w test. Czerwony test dowodzi, że umiesz go odtworzyć. Zielony dowodzi, że fix działa, i pilnuje, żeby bug nie wrócił (regression test). Test to funkcja z nazwą od test_, a w niej assert actual == expected."
 example = """
 def test_rabat_dla_pustego_koszyka():
     assert rabat([]) == 0

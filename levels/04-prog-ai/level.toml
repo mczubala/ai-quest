@@ -1,10 +1,10 @@
 title = "Próg podejrzeń"
-goal = "ORA ocenia ludzi. Ustaw próg tak, by trafnie ocenić 10 z 12 osób."
+goal = "ORA ocenia ludzi. Ustaw threshold tak, by trafnie ocenić 10 z 12 osób."
 log = "ORA daje każdemu liczbę od 0 do 1. Wczoraj miałem 0.31. Dziś 0.58. Nic nie robię inaczej."
-fail_tip = "Próg 0.9 przepuszcza prawie wszystkich oszustów. Wpisz mniejszą liczbę i zobacz, co się zmieni."
+fail_tip = "Threshold 0.9 przepuszcza prawie wszystkich oszustów. Wpisz mniejszą liczbę i zobacz, co się zmieni."
 hint = "Spróbuj liczby w okolicy 0.5 albo 0.6."
-learned = "próg modelu AI (threshold)"
-lesson = "Model AI nie mówi „oszust”, tylko podaje liczbę od 0 do 1. Ty wybierasz próg. Za wysoki przepuszcza oszustów, za niski krzywdzi uczciwych."
+learned = "threshold modelu AI"
+lesson = "Model nie mówi „oszust”, tylko zwraca score od 0 do 1. Threshold wybierasz Ty. Za wysoki przepuszcza oszustów (false negative), za niski oskarża uczciwych (false positive)."
 example = '''
 def czy_goraco(temperatura):
     return temperatura > 25

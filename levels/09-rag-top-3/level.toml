@@ -1,10 +1,10 @@
 title = "Co pamięta ORA"
 goal = "ORA szuka informacji o awarii. Daj jej 3 najlepiej pasujące notatki."
 log = "Pytam o awarię z 14 marca. ORA znajduje trzy notatki. Dwie są moje. Trzeciej nie pamiętam, a to mój charakter pisma."
-fail_tip = "Teksty są ułożone od najgorszego, więc model dostał śmieci. Dodaj reverse=True, żeby odwrócić kolejność."
+fail_tip = "Ranking jest rosnący, więc do promptu trafiły najgorsze chunki. Dodaj reverse=True."
 hint = "ranking = sorted(chunks, key=score, reverse=True)"
-learned = "sorted i pierwsze 3, czyli RAG"
-lesson = "RAG to szukanie tekstów, które model przeczyta przed odpowiedzią. sorted układa od najmniejszego, a [:3] bierze pierwsze trzy."
+learned = "sorted i slice [:3], czyli retrieval w RAG"
+lesson = "W RAG najpierw szukasz chunków, które trafią do promptu (retrieval). sorted układa rosnąco, reverse=True malejąco, a slice [:3] bierze pierwsze trzy."
 example = '''
 liczby = [4, 9, 1]
 

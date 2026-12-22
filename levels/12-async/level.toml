@@ -1,10 +1,10 @@
 title = "Osiem naraz"
 goal = "Zeskanuj 8 dokumentów w 2 sekundy. Teraz trwa to 8."
 log = "Osiem skanów, osiem razy ta sama twarz. ORA mówi, że zmiana kończy się, gdy przyjdzie następna osoba. Witaj na zmianie."
-fail_tip = "Maszyna czeka na każdy skan osobno. Usuń pętlę i resztę, a w zamian wpisz linię z podpowiedzi."
+fail_tip = "Kod czeka na każdy skan osobno. Usuń pętlę i resztę, a w zamian wpisz linię z podpowiedzi."
 hint = "return await asyncio.gather(*[scan(doc) for doc in docs])"
 learned = "async i asyncio.gather"
-lesson = "await znaczy: poczekaj na wynik. gather uruchamia wiele rzeczy naraz i czeka na wszystkie. Gwiazdka rozpakowuje listę na osobne argumenty."
+lesson = "await czeka na wynik. asyncio.gather uruchamia wiele coroutines naraz i czeka na wszystkie, jak Task.WhenAll. Gwiazdka robi unpacking listy na osobne argumenty."
 example = '''
 a = await kawa()     # najpierw kawa
 b = await tost()     # potem tost

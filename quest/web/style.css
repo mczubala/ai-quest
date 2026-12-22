@@ -170,6 +170,7 @@ body.emergency .lesson,body.emergency #hint,body.emergency .tape{visibility:hidd
 #c-say{white-space:pre-wrap;padding:9px 12px;background:var(--soot)}
 #c-cases{margin:0;padding:0;list-style:none;display:grid;gap:3px;font:13.5px/1.5 var(--mono)}
 #c-cases li{padding:5px 11px;background:var(--soot);border-left:4px solid var(--line)}
+#c-io{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:15px;line-height:1.45}#c-io[hidden]{display:none}#c-io dt{color:var(--dim)}#c-io dd{margin:0}
 #c-cases li.ok{border-color:var(--ok)}
 #c-cases li.bad{border-color:var(--signal);background:#4a211b}
 @media(max-width:900px){body{height:auto}main{grid-template-columns:1fr}header{flex-wrap:wrap}#line{order:3;flex-basis:100%}.editor{flex-basis:260px}canvas{flex:none;aspect-ratio:10/7}#goods{grid-template-columns:1fr 1fr}.desk{border-left:0;min-height:560px}#city{min-height:600px;height:80vh}#bench{grid-template-columns:1fr}.ticket{border-right:0}.files{grid-template:280px auto 280px auto/130px minmax(0,1fr)}}

@@ -2,8 +2,8 @@ title = "Odpowiedź: wysoki"
 ticket = """ORA ocenia, czy dokument to oszustwo, i ma oddawać liczbę od 0 do 1. Czasem odpowiada słowem. Czasem liczbą 17.
 
 Program ma to przeżyć. parse_verdict ma oddać Verdict dla dobrej odpowiedzi, a None dla złej. verdicts.py umie już przekazać None człowiekowi."""
-learned = "Pydantic i odpowiedzi modelu"
-lesson = """Model językowy to zewnętrzny system, który czasem kłamie w formacie. Pydantic sprawdza jego odpowiedź na granicy: opisujesz kształt w klasie, a zła odpowiedź rzuca ValidationError. Tak działa structured output w prawdziwych projektach."""
+learned = "Pydantic i structured output"
+lesson = "LLM to zewnętrzny system, który czasem zwraca zły format. Pydantic waliduje response na granicy: schema opisujesz w klasie, a zła odpowiedź rzuca ValidationError. Tak działa structured output w prawdziwych projektach."
 example = """
 from pydantic import BaseModel, Field, ValidationError
 

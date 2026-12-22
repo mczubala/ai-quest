@@ -428,93 +428,41 @@ const City = (() => {
   }
 
   // ---------- drawing ----------
-  let ground = null;
-  function paintGround() {
-    ground = document.createElement("canvas"); ground.width = W * T; ground.height = H * T;
-    const c = ground.getContext("2d");
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const k = tile(x, y); c.fillStyle = { road: C.road, walk: C.walk, water: C.water, build: "#17211e", park: C.park }[k]; c.fillRect(x * T, y * T, T, T);
-      if (k === "walk") { c.strokeStyle = "#24302c"; c.lineWidth = 2; for (const [dx, dy] of [[0, 0], [48, 0], [0, 48], [48, 48]]) c.strokeRect(x * T + dx, y * T + dy, 48, 48); }
-      if (k === "road") { c.fillStyle = "#222c29"; for (let i = 0; i < 9; i++) c.fillRect(x * T + hash(x * 31 + y * 17 + i) * 92, y * T + hash(x * 13 + y * 41 + i) * 92, 3, 2); }
-      if (k === "water") { c.strokeStyle = "#123040"; c.lineWidth = 2; for (let i = 0; i < 3; i++) { const wx = x * T + hash(x * 7 + y * 3 + i) * 60, wy = y * T + hash(x + y * 19 + i) * 90; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + 30, wy); c.stroke(); } }
-      for (const [dx, dy, a] of [[1, 0, 0], [-1, 0, 1], [0, 1, 2], [0, -1, 3]]) if (k === "walk" && tile(x + dx, y + dy) === "road") { c.fillStyle = "#4a5a52"; c.fillRect(x * T + (a === 0 ? T - 5 : 0), y * T + (a === 2 ? T - 5 : 0), a < 2 ? 5 : T, a < 2 ? T : 5); }
-    }
-    c.strokeStyle = C.line; c.lineWidth = 4; c.setLineDash([34, 30]); c.globalAlpha = .6;
-    const dash = (a, b, d, e) => { c.beginPath(); c.moveTo(a * T, b * T); c.lineTo(d * T, e * T); c.stroke(); };
-    for (const x of NX) for (let j = 0; j < 2; j++) dash(x, NY[j] + 1.4, x, NY[j + 1] - 1.4);
-    for (const y of NY) { dash(4.4, y, 11.6, y); dash(28.4, y, 35.6, y); } dash(14.4, 11, 25.6, 11);
-    c.setLineDash([]); c.fillStyle = "#b9b39c"; c.globalAlpha = .3;
-    for (const x of NX) for (const y of NY) for (let i = 0; i < 6; i++) for (const s of [-1.28, 1.08]) { c.fillRect((x - .9 + i * .31) * T, (y + s) * T, 15, 20); c.fillRect((x + s) * T, (y - .9 + i * .31) * T, 20, 15); }
-    c.globalAlpha = 1; c.fillStyle = "#3a4a43"; c.fillRect(14 * T, 10 * T - 10, 12 * T, 12); c.fillRect(14 * T, 12 * T - 2, 12 * T, 12);
-    for (let i = 0; i < 22; i++) { const x = (29.3 + hash(i) * 5.4) * T, y = (13.3 + hash(i + 50) * 3.4) * T; if (Math.hypot(x - 31.5 * T, y - 14.5 * T) < 120) continue; c.fillStyle = "#264634"; c.beginPath(); c.arc(x, y, 24 + hash(i + 9) * 16, 0, TAU); c.fill(); c.fillStyle = "#315a42"; c.beginPath(); c.arc(x - 6, y - 7, 13, 0, TAU); c.fill(); }
-    c.globalCompositeOperation = "lighter";
-    for (const [x1, y1, x2, y2] of RINGS) for (const [x, y] of [[x1, y1], [x2, y1], [x2, y2], [x1, y2], [(x1 + x2) / 2, y1], [(x1 + x2) / 2, y2]]) glow(c, (x + .5) * T, (y + .5) * T, 240, "255,160,60", .3);
-  }
-  function glow(c, x, y, r, rgb, a) { const p = c.createRadialGradient(x, y, 0, x, y, r); p.addColorStop(0, `rgba(${rgb},${a})`); p.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = p; c.fillRect(x - r, y - r, r * 2, r * 2); }
-  const lift = (x, y, z) => { const k = 1 + z * .15; return [cam.x + (x - cam.x) * k, cam.y + (y - cam.y) * k]; };
-  function quad(...p) { g.beginPath(); g.moveTo(...p[0]); for (const q of p.slice(1)) g.lineTo(...q); g.closePath(); }
-  function drawBuilding(b) {
-    const x2 = b.x + b.w, y2 = b.y + b.h, sides = [];
-    if (cam.y > y2) sides.push([b.x, y2, x2, y2, "#22302b"]); if (cam.y < b.y) sides.push([b.x, b.y, x2, b.y, "#1b2723"]);
-    if (cam.x > x2) sides.push([x2, b.y, x2, y2, "#1e2b27"]); if (cam.x < b.x) sides.push([b.x, b.y, b.x, y2, "#182320"]);
-    for (const [ax, ay, bx, by, shade] of sides) {
-      quad(lift(ax, ay, 0), lift(bx, by, 0), lift(bx, by, b.z), lift(ax, ay, b.z)); g.fillStyle = shade; g.fill();
-      const n = Math.floor(Math.hypot(bx - ax, by - ay) / 46), rows = Math.round(b.z * 2);
-      for (let i = 0; i < n; i++) for (let r = 0; r < rows; r++) {
-        const h = hash(b.id * 97 + i * 13 + r * 5 + ax); if (h < .55) continue;
-        const u1 = (i + .25) / n, u2 = (i + .72) / n, z1 = b.z * (r + .3) / rows, z2 = b.z * (r + .72) / rows, on = (u, z) => lift(ax + (bx - ax) * u, ay + (by - ay) * u, z);
-        quad(on(u1, z1), on(u2, z1), on(u2, z2), on(u1, z2)); g.fillStyle = h > .93 ? "#8fd6c9" : h > .75 ? "#d99a4e" : "#5b4a2f"; g.fill();
-      }
-    }
-    const r = [lift(b.x, b.y, b.z), lift(x2, b.y, b.z), lift(x2, y2, b.z), lift(b.x, y2, b.z)], w = r[1][0] - r[0][0], h = r[2][1] - r[1][1];
-    quad(...r); g.fillStyle = "#25332e"; g.fill(); g.strokeStyle = "#3b4e46"; g.lineWidth = 5; g.stroke();
-    g.fillStyle = "#1c2824"; for (let i = 0; i < 3; i++) g.fillRect(r[0][0] + w * (.12 + .3 * hash(b.id + i)), r[0][1] + h * (.1 + .7 * hash(b.id * 3 + i)), 26 + 16 * hash(i + b.id), 22);
-    if (b.name) {
-      const size = Math.min(w / (b.name.length * .46), h * .5, 84), mx = r[0][0] + w / 2, my = r[0][1] + h / 2, on = hash(Math.floor(clock * 9) + b.id * 50) > .02;
-      g.font = `700 ${size}px ${SIGN}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = b.hue; g.globalAlpha = on ? 1 : .35; g.shadowColor = b.hue; g.shadowBlur = 26; g.fillText(b.name, mx, my); g.shadowBlur = 0; g.globalAlpha = 1;
-    }
-  }
-  function drawCar(c) {
-    g.save(); g.translate(c.x, c.y); g.rotate(c.a);
-    g.fillStyle = "#0008"; g.beginPath(); g.roundRect(-28, -12, 60, 32, 9); g.fill();
-    g.fillStyle = "#0b0f0e"; for (const [x, y] of [[-19, -16], [11, -16], [-19, 11], [11, 11]]) g.fillRect(x, y, 11, 5);
-    g.fillStyle = c.color; g.beginPath(); g.roundRect(-30, -14, 60, 28, 8); g.fill();
-    g.fillStyle = "#0008"; g.beginPath(); g.roundRect(-16, -12, 32, 24, 5); g.fill();
-    g.fillStyle = c.color; g.globalAlpha = .85; g.fillRect(-9, -10, 16, 20); g.globalAlpha = 1;
-    if (c.flash > clock && Math.floor(clock * 8) % 2) { g.fillStyle = "#ffd58a"; g.beginPath(); g.arc(30, 0, 16, 0, TAU); g.fill(); }
-    g.fillStyle = "#fff1c9"; g.fillRect(26, -12, 4, 7); g.fillRect(26, 5, 4, 7);
-    g.fillStyle = "#ff4a35"; g.fillRect(-30, -12, 4, 6); g.fillRect(-30, 6, 4, 6);
-    if (c.hp < 70) { g.strokeStyle = "#0b100e99"; g.lineWidth = 2; g.beginPath(); g.moveTo(14, -13); g.lineTo(20, -3); g.lineTo(13, 4); g.moveTo(-24, 12); g.lineTo(-14, 6); g.stroke(); }
-    if (c.hp < 40) { g.fillStyle = "#0b100ecc"; g.fillRect(19, -13, 11, 13); }
-    if (c.patrol && c.hp > 0) { const f = Math.floor(clock * 7) % 2; g.fillStyle = f ? C.signal : "#38504a"; g.fillRect(-4, -11, 7, 10); g.fillStyle = f ? "#38504a" : "#6fd3ff"; g.fillRect(-4, 1, 7, 10); }
-    g.restore();
-  }
-  function beam(c, len = 230) {
-    g.save(); g.translate(c.x, c.y); g.rotate(c.a); const p = g.createLinearGradient(28, 0, len, 0); p.addColorStop(0, "rgba(255,235,180,.3)"); p.addColorStop(1, "rgba(255,235,180,0)"); g.fillStyle = p;
-    g.beginPath(); g.moveTo(28, -10); g.lineTo(len, -62); g.lineTo(len, 62); g.lineTo(28, 10); g.fill(); g.restore();
-  }
-  function drawPerson(p, color) {
-    g.save(); g.translate(p.x, p.y); g.rotate(p.a); const s = Math.sin(p.pace || 0) * 5;
-    g.fillStyle = "#0007"; g.beginPath(); g.ellipse(2, 3, 11, 13, 0, 0, TAU); g.fill();
-    g.fillStyle = "#0d1412"; g.fillRect(-4 + s, -8, 10, 5); g.fillRect(-4 - s, 3, 10, 5);
-    g.fillStyle = color; g.beginPath(); g.ellipse(0, 0, 7, 12, 0, 0, TAU); g.fill(); g.fillStyle = "#c9a98a"; g.beginPath(); g.arc(1, 0, 5.5, 0, TAU); g.fill(); g.restore();
-  }
+  // Lamps stand by the kerb on every pavement, arms over the street.
+  const LAMPS = RINGS.flatMap(([x1, y1, x2, y2]) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const w = (x2 - x1) / 4; return [[mx - w, y1, 0, -1], [mx + w, y1, 0, -1], [mx - w, y2, 0, 1], [mx + w, y2, 0, 1], [x1, my, -1, 0], [x2, my, 1, 0]].map(([x, y, dx, dy]) => { return { ...at(x + .5 + dx * .36, y + .5 + dy * .36), dx, dy }; }); });
+  const art = CityArt({ g, T, W, H, tile, cam, buildings, lamps: LAMPS, hash, sign: SIGN, calm }), { glow, lift } = art;
   function marker(p, color) {
     const k = calm ? .5 : (clock * .9) % 1; g.strokeStyle = color; g.lineWidth = 4; g.globalAlpha = 1 - k; g.beginPath(); g.arc(p.x, p.y, 26 + k * 40, 0, TAU); g.stroke(); g.globalAlpha = 1;
   }
   function sign(p, color, label) {
     g.font = `700 24px ${SIGN}`; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(label).width + 18; g.fillStyle = "#0b1210dd"; g.fillRect(p.x - w / 2, p.y - 66, w, 30); g.fillStyle = color; g.fillText(label, p.x, p.y - 50);
   }
+  /** A cabinet by the street. Returns where to draw on its top. */
+  function stand(p, w, h, z, side, top) { return art.box(p.x - w / 2, p.y - h / 2, w, h, 0, z, side, top); }
+  function face([x, y, k], parts) { for (const [color, a, b, w, h] of parts) { g.fillStyle = color; g.fillRect(x + a * k, y + b * k, w * k, h * k); } }
+  function label(text, x, y, color) { g.font = `700 22px ${SIGN}`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineWidth = 5; g.strokeStyle = "#0b1210cc"; g.lineJoin = "round"; g.strokeText(text, x, y); g.fillStyle = color; g.fillText(text, x, y); }
+  let names = [];  // signs over devices, drawn late so that no lamp post covers them
   function drawDevices() {
-    JOBS.forEach((j, i) => {
-      g.fillStyle = "#0b1210"; g.fillRect(j.phone.x - 17, j.phone.y - 17, 34, 34); g.fillStyle = "#2f4b43"; g.fillRect(j.phone.x - 13, j.phone.y - 13, 26, 26); g.fillStyle = C.sodium; g.fillRect(j.phone.x - 8, j.phone.y - 3, 16, 6);
-      g.fillStyle = "#0b1210"; g.fillRect(j.device.x - 20, j.device.y - 14, 40, 28); g.fillStyle = "#3d5249"; g.fillRect(j.device.x - 16, j.device.y - 10, 32, 20); g.fillStyle = works(i) ? C.ok : C.signal; g.fillRect(j.device.x + 6, j.device.y - 5, 7, 10);
+    names = []; const i = current(), ringing = i >= 0 && !answered && !heat.level;
+    JOBS.forEach((j, n) => {
+      const rings = ringing && n === i && !calm && clock % 1.4 < .7 ? Math.sin(clock * 60) * 1.5 : 0;
+      face(stand({ x: j.phone.x + rings, y: j.phone.y }, 34, 34, .5, "#8a3a2c", "#6d2c22"), [["#ffd9a0", -11, -11, 22, 22], ["#8a3a2c", -1.5, -11, 3, 22], ["#8a3a2c", -11, -1.5, 22, 3]]);
+      const ok = works(n), top = stand(j.device, 42, 28, .35, "#56675f", "#6d7f76"); face(top, [["#46554e", -16, -9, 20, 18], ["#2c3833", -13, -5, 14, 2], ["#2c3833", -13, 0, 14, 2], [ok ? C.ok : C.signal, 9, -5, 7, 10]]);
+      g.globalCompositeOperation = "lighter"; glow(g, top[0] + 12 * top[2], top[1], 30, ok ? "165,207,124" : "255,106,82", ok || calm || clock % 1 < .6 ? .7 : .2); g.globalCompositeOperation = "source-over";
     });
     const goal = objective(); if (goal?.p) marker(goal.p, C.sodium);
     for (const [k, p] of Object.entries(DOORS)) marker(p, k === "bench" ? C.sodium : C.trace);
-    for (const p of POSTS) { g.fillStyle = "#0b1210"; g.fillRect(p.x - 17, p.y - 15, 34, 30); g.fillStyle = "#a9854f"; g.fillRect(p.x - 13, p.y - 11, 26, 22); g.fillStyle = "#e9dfc7"; g.fillRect(p.x - 3, p.y - 11, 6, 22); if (!run) { g.font = `700 22px ${SIGN}`; g.textAlign = "center"; g.fillStyle = C.paper; g.fillText("KURIER", p.x, p.y - 30); } }
-    street?.tasks.forEach((t, i) => { const p = SPOTS[i]; if (!p) return; g.fillStyle = "#0b1210"; g.fillRect(p.x - 19, p.y - 16, 38, 32); g.fillStyle = t.done ? "#2f4b43" : C.trace; g.fillRect(p.x - 15, p.y - 12, 30, 20); g.fillStyle = "#0b1210"; g.fillRect(p.x - 11, p.y - 7, 12, 3); g.fillRect(p.x - 11, p.y - 1, 19, 3); if (!t.done) { g.font = `700 22px ${SIGN}`; g.textAlign = "center"; g.fillStyle = C.trace; g.fillText("TERMINAL", p.x, p.y - 30); } });
-    TAPES.forEach((p, i) => { if (data.cassettes.includes(i)) return; g.fillStyle = "#0b1210"; g.fillRect(p.x - 15, p.y - 10, 30, 20); g.fillStyle = C.trace; g.fillRect(p.x - 12, p.y - 7, 24, 14); g.fillStyle = "#0b1210"; for (const d of [-5, 5]) { g.beginPath(); g.arc(p.x + d, p.y, 3, 0, TAU); g.fill(); } });
+    for (const p of POSTS) { const top = stand(p, 36, 32, .25, "#7d5f38", "#b98f56"); face(top, [["#e9dfc7", -3, -16, 6, 32], ["#8c6a3e", -18, -2, 36, 2]]); if (!run) names.push(["KURIER", top[0], top[1] - 24, C.paper]); }
+    street?.tasks.forEach((t, n) => {
+      const p = SPOTS[n]; if (!p) return; const blink = !t.done && (calm || clock % 1 < .55), top = stand(p, 40, 32, .3, "#34423d", "#1a2320");
+      face(top, [[t.done ? "#2f4b43" : "#1d5a50", -16, -12, 32, 22], ["#a9f2e4", -12, -8, 12, 2.5], ["#a9f2e4", -12, -3, 20, 2.5], [blink ? "#a9f2e4" : "#1d5a50", -12, 2, 6, 5]].slice(0, t.done ? 1 : 4));
+      if (!t.done) { g.globalCompositeOperation = "lighter"; glow(g, top[0], top[1], 58, "143,214,201", .4); g.globalCompositeOperation = "source-over"; names.push(["TERMINAL", top[0], top[1] - 26, C.trace]); }
+    });
+    TAPES.forEach((p, n) => {
+      if (data.cassettes.includes(n)) return; const up = calm ? 0 : Math.sin(clock * 2.2 + n) * 3; g.save(); g.translate(p.x, p.y + up); g.rotate(-.18);
+      g.fillStyle = "#e9dfc7"; g.beginPath(); g.roundRect(-16, -11, 32, 22, 3); g.fill(); g.fillStyle = C.signal; g.fillRect(-13, -8, 26, 5); g.fillStyle = "#20282a"; g.beginPath(); g.roundRect(-10, -1, 20, 8, 3); g.fill(); g.fillStyle = "#e9dfc7"; for (const d of [-5, 5]) { g.beginPath(); g.arc(d, 3, 2.4, 0, TAU); g.fill(); } g.restore();
+      g.globalCompositeOperation = "lighter"; glow(g, p.x, p.y, 40, "233,223,199", .3); g.globalCompositeOperation = "source-over";
+    });
   }
   function drawTags() {
     tags = tags.filter(t => t.until > clock);
@@ -525,24 +473,36 @@ const City = (() => {
     }
   }
   function drawGate() {
-    const x = 18.5 * T, len = T * (1 - gate.open);
-    for (const s of [-1, 1]) { const y = 11 * T + s * T; g.fillStyle = "#0b1210"; g.fillRect(x - 18, y - 16, 36, 32); if (len < 2) continue; const y0 = s < 0 ? y : y - len; g.fillStyle = "#3a2420"; g.fillRect(x - 9, y0, 18, len); g.fillStyle = C.signal; for (let k = 0; k < len; k += 26) g.fillRect(x - 9, y0 + k, 18, Math.min(12, len - k)); }
+    const x = 18.5 * T, len = T * (1 - gate.open), z = .28;
+    for (const k of [-1, 1]) {
+      const y = 11 * T + k * T;
+      if (len > 2) {  // the arm, seen from above and raised over the road
+        const a = lift(x, y, z), b = lift(x, y - k * len, z), n = Math.max(1, Math.round(len / 13)), at = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+        g.strokeStyle = "#0007"; g.lineWidth = 12; g.beginPath(); g.moveTo(x + 9, y); g.lineTo(x + 9, y - k * len + 8); g.stroke();
+        for (let i = 0; i < n; i++) { g.strokeStyle = i % 2 ? "#f2e8d5" : "#e2452f"; g.lineWidth = 15; g.beginPath(); g.moveTo(...at(i / n)); g.lineTo(...at((i + 1) / n)); g.stroke(); }
+        g.globalCompositeOperation = "lighter"; glow(g, ...b, 34, "255,80,60", calm || clock % 1 < .5 ? .9 : .25); g.globalCompositeOperation = "source-over";
+      }
+      face(stand({ x, y }, 38, 34, .4, "#4a5a53", "#5f7068"), [[gate.open > .9 ? C.ok : C.signal, -5, -5, 10, 10]]);
+    }
   }
   function drawLights() {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (const from of exits([i, j])) {
       const l = lane(from, [i, j]), go = lights[`${i},${j}`] === l.axis, x = l.end.x + Math.cos(l.a) * 26 - Math.sin(l.a) * 56, y = l.end.y + Math.sin(l.a) * 26 + Math.cos(l.a) * 56;
       if (Math.abs(x - cam.x) > 1100 || Math.abs(y - cam.y) > 800) continue;
-      g.fillStyle = "#0b1210"; g.beginPath(); g.arc(x, y, 11, 0, TAU); g.fill(); g.fillStyle = go ? C.ok : C.signal; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill();
+      const [a, b] = lift(x, y, .6); g.strokeStyle = "#0b1112"; g.lineWidth = 5; g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.stroke();
+      g.fillStyle = "#0b1112"; g.beginPath(); g.roundRect(a - 9, b - 16, 18, 32, 4); g.fill(); g.fillStyle = "#3a1a15"; if (go) { g.beginPath(); g.arc(a, b - 7, 5, 0, TAU); g.fill(); } else { g.fillStyle = "#1d2c18"; g.beginPath(); g.arc(a, b + 7, 5, 0, TAU); g.fill(); }
+      g.fillStyle = go ? "#c6f29a" : "#ff7d66"; g.beginPath(); g.arc(a, b + (go ? 7 : -7), 5.5, 0, TAU); g.fill(); g.globalCompositeOperation = "lighter"; glow(g, a, b + (go ? 7 : -7), 34, go ? "150,220,110" : "255,80,60", .7); g.globalCompositeOperation = "source-over";
     }
   }
   function drawDrones() {
     if (gate.open < .9) return;
     for (const d of DRONES) {
-      const tame = works(2), [x, y] = lift(d.x, d.y, 1.2), hot = !tame && dist(d, me) < SIGHT;
-      g.globalCompositeOperation = "lighter"; glow(g, d.x, d.y, SIGHT, tame ? "120,214,201" : "255,90,70", hot ? .5 : .28); g.globalCompositeOperation = "source-over";
-      g.strokeStyle = tame ? "#8fd6c966" : "#ff6a5299"; g.lineWidth = 3; g.beginPath(); g.arc(d.x, d.y, SIGHT - 2, 0, TAU); g.stroke();
-      g.strokeStyle = "#0b1210"; g.lineWidth = 7; g.beginPath(); g.moveTo(x - 17, y - 17); g.lineTo(x + 17, y + 17); g.moveTo(x + 17, y - 17); g.lineTo(x - 17, y + 17); g.stroke();
-      g.fillStyle = tame ? C.trace : C.signal; g.beginPath(); g.arc(x, y, 8, 0, TAU); g.fill();
+      const tame = works(2), [x, y] = lift(d.x, d.y, 1.2);
+      g.strokeStyle = tame ? "#8fd6c966" : "#ff6a5299"; g.lineWidth = 3; g.setLineDash([22, 16]); g.lineDashOffset = calm ? 0 : -clock * 40; g.beginPath(); g.arc(d.x, d.y, SIGHT - 2, 0, TAU); g.stroke(); g.setLineDash([]);
+      g.save(); g.translate(x, y); g.strokeStyle = "#10181a"; g.lineWidth = 6; g.beginPath(); g.moveTo(-18, -18); g.lineTo(18, 18); g.moveTo(18, -18); g.lineTo(-18, 18); g.stroke();
+      for (const [a, b] of [[-18, -18], [18, -18], [18, 18], [-18, 18]]) { g.fillStyle = "#c9d6d426"; g.beginPath(); g.arc(a, b, 15, 0, TAU); g.fill(); const r = calm ? 0 : clock * 38 + a; g.strokeStyle = "#dfe8e677"; g.lineWidth = 2; g.beginPath(); g.moveTo(a - Math.cos(r) * 14, b - Math.sin(r) * 14); g.lineTo(a + Math.cos(r) * 14, b + Math.sin(r) * 14); g.stroke(); }
+      g.fillStyle = "#26332f"; g.beginPath(); g.roundRect(-11, -11, 22, 22, 6); g.fill(); g.fillStyle = tame ? C.trace : C.signal; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.restore();
+      g.globalCompositeOperation = "lighter"; glow(g, x, y, 42, tame ? "143,214,201" : "255,106,82", .8); g.globalCompositeOperation = "source-over";
     }
   }
   function objective() {
@@ -553,34 +513,40 @@ const City = (() => {
     if (i < 0) return { text: `Dzielnica działa na Twoim kodzie. Weź kurs${data.courier_best ? ` (rekord serii: ${data.courier_best})` : ""} albo wpadnij do Warsztatu.` };
     return answered ? { p: JOBS[i].device, label: JOBS[i].name, text: `Znajdź: ${JOBS[i].name}.` } : { p: JOBS[i].phone, label: "dzwoni telefon", text: "Dzwoni telefon. Odbierz." };
   }
+  /** Brake lights: on while a car slows down or waits. */
+  function braking(c) { const v = Math.abs(traffic.includes(c) ? c.v || 0 : c.f || 0); if (v < (c.was ?? v) - .7 || (v < 4 && traffic.includes(c))) c.brake = clock + .16; c.was = v; }
+  /** Things other than lamps and cars that light up the street. */
+  function spots() {
+    const out = [[me.x, me.y, me.car ? 90 : 150, "220,225,235", .45]];
+    JOBS.forEach((j, i) => out.push([j.phone.x, j.phone.y, 150, "255,190,120", .6], [j.device.x, j.device.y, 90, works(i) ? "165,207,124" : "255,106,82", .5]));
+    street?.tasks.forEach((t, i) => { if (!t.done && SPOTS[i]) out.push([SPOTS[i].x, SPOTS[i].y, 130, "143,214,201", .6]); });
+    if (gate.open > .9) for (const d of DRONES) out.push([d.x, d.y, SIGHT * 1.15, works(2) ? "150,235,220" : "255,110,85", !works(2) && dist(d, me) < SIGHT ? 1 : .75]);
+    for (const p of heat.patrols) if (p.hp > 0) out.push([p.x, p.y, 300, calm || Math.floor(clock * 7) % 2 ? "255,70,50" : "60,140,255", .75]);
+    return out;
+  }
   function draw() {
     const dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-    ground || paintGround();
-    const free = panel ? Math.max(280, w - $("c-panel").offsetWidth) : w, s = cam.s * Math.max(w / 1500, h / 900), px = free / 2, py = h / 2;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = "#081218"; g.fillRect(0, 0, w, h);
-    const jolt = calm ? 0 : shake; g.translate(px + Math.sin(clock * 91) * jolt, py + Math.cos(clock * 77) * jolt); g.scale(s, s); g.translate(-cam.x, -cam.y);
-    g.drawImage(ground, 0, 0);
+    const free = panel ? Math.max(280, w - $("c-panel").offsetWidth) : w, s = cam.s * Math.max(w / 1500, h / 900), px = free / 2, py = h / 2, jolt = calm ? 0 : shake, dark = clock < heat.dark;
+    art.begin({ dpr, w, h, s, x: px + Math.sin(clock * 91) * jolt, y: py + Math.cos(clock * 77) * jolt }, clock, dark);
     if (!data) return;
-    g.lineWidth = 6; g.strokeStyle = "#070b0a"; for (const s of skids) { g.globalAlpha = .5 * (1 - (clock - s.t) / 30); g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x2, s.y2); g.stroke(); } g.globalAlpha = 1;
-    const dark = clock < heat.dark; if (dark) { g.fillStyle = "rgba(3,7,9,.78)"; g.fillRect(cam.x - 2000, cam.y - 2000, 4000, 4000); }
-    drawGate(); drawDevices();
-    peds.forEach(p => drawPerson(p, p.color));
-    const all = [...cars, ...traffic, ...heat.patrols];
-    g.globalCompositeOperation = "lighter"; for (const c of all) if (c.v > 5 || c.patrol || c === me.car) beam(c, c === me.car ? 300 : 200); g.globalCompositeOperation = "source-over";
-    all.forEach(drawCar); if (!me.car) { drawPerson(me, C.sodium); g.strokeStyle = "#ffb04a88"; g.lineWidth = 2; g.beginPath(); g.arc(me.x, me.y, 20, 0, TAU); g.stroke(); }
-    g.fillStyle = "#ffd58a"; sparks.forEach(p => g.fillRect(p.x, p.y, 4, 4));
-    for (const p of puffs) { g.fillStyle = `rgba(${p.c},${Math.min(.35, p.t * .4)})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); }
-    if (!dark) drawLights();
-    if (heat.patrols.length) { g.globalCompositeOperation = "lighter"; heat.patrols.forEach(p => glow(g, p.x, p.y, 170, Math.floor(clock * 7) % 2 ? "255,80,60" : "80,170,255", .35)); g.globalCompositeOperation = "source-over"; }
+    const all = [...cars, ...traffic, ...heat.patrols], on = c => c.hp !== 0 && (c.patrol || c === me.car || traffic.includes(c)), shining = all.filter(on); all.forEach(braking); for (const c of all) c.driven = c === me.car;
+    // The street by day.
+    art.puddles(shining);
+    g.lineWidth = 6; g.strokeStyle = "#1a1f20"; for (const k of skids) { g.globalAlpha = .6 * (1 - (clock - k.t) / 30); g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(k.x2, k.y2); g.stroke(); } g.globalAlpha = 1;
+    peds.forEach(p => art.drawPerson(p, p.color, p.id % 3 && !(p.talk > clock) ? PAINT[(p.id * 5 + 1) % PAINT.length] : false)); all.forEach(art.drawCar); if (!me.car) art.drawPerson(me, C.sodium);
+    // Night falls. From here on only things that shine, or stand above the street.
+    art.shade(shining, spots()); all.forEach(c => art.shine(c, on(c)));
+    if (!me.car) { g.strokeStyle = "#ffb04aaa"; g.lineWidth = 2.5; g.beginPath(); g.arc(me.x, me.y, 21, 0, TAU); g.stroke(); }
+    g.globalCompositeOperation = "lighter"; for (const p of sparks) glow(g, p.x, p.y, 11, "255,190,90", Math.min(1, p.t * 3)); g.globalCompositeOperation = "source-over";
+    for (const p of puffs) glow(g, p.x, p.y, p.r * 1.7, p.c, Math.min(.5, p.t * .6));
+    drawDevices(); drawGate(); if (!dark) drawLights();
     const mid = b => Math.hypot(b.x + b.w / 2 - cam.x, b.y + b.h / 2 - cam.y);
-    [...buildings].sort((a, b) => mid(b) - mid(a)).forEach(drawBuilding);
-    if (dark) { g.fillStyle = "rgba(3,7,9,.5)"; buildings.forEach(b => { const a = lift(b.x, b.y, b.z), z = lift(b.x + b.w, b.y + b.h, b.z); g.fillRect(a[0], a[1], z[0] - a[0], z[1] - a[1]); }); }
+    art.drawTall(me); [...buildings].sort((a, b) => mid(b) - mid(a)).forEach(art.drawBuilding); names.forEach(n => label(...n));
     if (heat.decoy) marker(heat.decoy, C.trace);
     drawTags(); drawDrones(); const goal = objective(); if (goal?.p && !panel) sign(goal.p, C.sodium, goal.label);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!calm) { g.strokeStyle = "#a9c9cf26"; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 90; i++) { const x = (hash(i) * w * 1.2 - clock * 60 + i * w) % w, y = (hash(i + 200) * h + clock * (700 + 200 * hash(i + 7))) % h; g.moveTo(x, y); g.lineTo(x - 3, y + 17); } g.stroke(); }
+    art.finish({ x: me.car?.vx || 0, y: me.car?.vy || 0 }, heat.level && heat.lost >= 0 && heat.lost < .4);
     if (!panel && !cine) { arrow(px, py, s, w, h); radar(w, h); }
   }
   function arrow(px, py, s, w, h) {
@@ -589,10 +555,11 @@ const City = (() => {
     const k = Math.min((w / 2 - 54) / Math.abs(dx || 1), (h / 2 - 54) / Math.abs(dy || 1));
     g.save(); g.translate(px + dx * k, py + dy * k); g.rotate(Math.atan2(dy, dx)); g.fillStyle = C.sodium; g.beginPath(); g.moveTo(24, 0); g.lineTo(-14, -17); g.lineTo(-6, 0); g.lineTo(-14, 17); g.fill(); g.restore();
   }
+  let chart = null;
   function radar(w, h) {
     const k = 5.4, x0 = w - W * k - 18, y0 = h - H * k - 18, dot = (p, c, r = 3.5) => { g.fillStyle = c; g.beginPath(); g.arc(x0 + p.x / T * k, y0 + p.y / T * k, r, 0, TAU); g.fill(); };
-    g.fillStyle = "#0b1210e6"; g.fillRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = tile(x, y); g.fillStyle = { road: "#52645c", water: "#0e2430", build: "#24332e", park: "#25422f", walk: "#1a2521" }[t]; g.fillRect(x0 + x * k, y0 + y * k, k + .4, k + .4); }
+    chart ??= art.sheet(W * 11, H * 11, c => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.fillStyle = { road: "#5d7068", water: "#0e2430", build: "#2b3b35", park: "#25422f", walk: "#18221f" }[tile(x, y)]; c.fillRect(x * 11, y * 11, 11, 11); } });
+    g.fillStyle = "#0b1210e6"; g.beginPath(); g.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 6); g.fill(); g.drawImage(chart, x0, y0, W * k, H * k);
     if (gate.open < .9) { g.fillStyle = C.signal; g.fillRect(x0 + 18 * k, y0 + 10 * k, k, 2 * k); }
     POSTS.forEach(p => dot(p, "#a9854f", 2.5)); street?.tasks.forEach((t, i) => { if (!t.done && SPOTS[i]) dot(SPOTS[i], C.trace, 2.5); }); tags.forEach(t => dot(t.it, t.hue, 4.5)); if (heat.decoy) dot(heat.decoy, C.trace, 5); dot(DOORS.bench, C.paper, 2.5); dot(DOORS.hall, C.trace, 2.5); const goal = objective()?.p; if (goal && Math.floor(clock * 3) % 2) dot(goal, C.sodium, 5);
     heat.patrols.forEach(p => dot(p, C.signal)); dot(me, "#fff");
@@ -625,12 +592,15 @@ const City = (() => {
   editorKeys(box, () => panel.street ? tryStreet() : test());
   function tab(name) { document.querySelectorAll("[data-ctab]").forEach(b => b.classList.toggle("on", b.dataset.ctab === name)); $("c-example").textContent = name === "data" ? sample() : panel.h[name].trim(); }
   document.querySelectorAll("[data-ctab]").forEach(b => { b.onclick = () => tab(b.dataset.ctab); });
+  function brief(h, street) { $("c-io").hidden = !h.gets; $("c-gets").textContent = h.gets || ""; $("c-gives").textContent = h.gives || ""; $("c-gives-name").textContent = street ? "Zrób" : "Zwracasz"; }
+  /** The cases of a dry run and what they should give, before the first one. */
+  function wanted(h) { $("c-cases").replaceChildren(...h.wanted.map(c => { const li = document.createElement("li"); li.textContent = `${c.label} → ${h.bins[c.expected] || c.expected}`; return li; })); }
   function openPanel(i, h = data.hacks[i]) {
     const fresh = $("c-panel").dataset.hack !== h.id; panel = { i, h, spot: JOBS[i].spot }; keys.clear();
     $("c-data").hidden = true; $("c-test").textContent = "Testuj"; $("c-test").classList.remove("go");
     $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = `Nowe: ${h.learned}`; $("c-lesson").textContent = h.lesson; tab("example");
-    $("c-deploy").hidden = $("c-hint").hidden = h.done; if (fresh) { $("c-panel").dataset.hack = h.id; $("c-cases").replaceChildren(); wrongLine = null; hints = 0; $("c-hint").textContent = "Podpowiedź"; tell(h.done ? "" : "Test pokazuje tylko kilka przypadków. Na produkcji jest ich więcej, a nieudane wdrożenie ściąga pościg."); }
-    box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
+    $("c-deploy").hidden = $("c-hint").hidden = h.done; if (fresh) { $("c-panel").dataset.hack = h.id; wanted(h); wrongLine = null; hints = 0; $("c-hint").textContent = "Podpowiedź"; tell(h.done ? "" : "Test pokazuje tylko kilka przypadków. Na produkcji jest ich więcej, a nieudane wdrożenie ściąga pościg."); }
+    brief(h); box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
   }
   /** A street row the way Python would print it. */
   const py = v => typeof v === "boolean" ? (v ? "True" : "False") : typeof v === "string" ? (v.includes('"') ? `'${v}'` : `"${v}"`) : typeof v === "object" ? `{${Object.entries(v).map(([k, x]) => `"${k}": ${py(x)}`).join(", ")}}` : String(v);
@@ -642,7 +612,7 @@ const City = (() => {
   function openStreet(task, spot) {
     const h = task || { id: "script", title: "Konsola", goal: "Napisz skrypt na to, co dzieje się na ulicy. F odpala go w biegu, w aucie i w pościgu, co 12 s.", learned: "Twój skrypt", lesson: "Listy są świeże przy każdym uruchomieniu. Ostatnia linia bez przypisania wypisuje wynik, jak w REPL. Kolejne terminale dodają nowe funkcje.", example: "stop([c for c in cars if c[\"distance\"] < 30])   # pusta droga\nmark(cassettes)                                  # gdzie są kasety\nlen([c for c in cars if c[\"patrol\"]])            # ile patroli", csharp: "foreach (var c in cars.Where(c => c.Distance < 30))\n    Stop(c);", data: ["cars", "people", "cassettes"], code: street.script };
     panel = { h, spot, street: true }; keys.clear(); hints = 0; wrongLine = null; $("c-panel").dataset.hack = h.id; $("c-cases").replaceChildren();
-    $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = task ? `Nowe: ${h.learned}` : h.learned; $("c-lesson").textContent = h.lesson; $("c-data").hidden = false; tab("data");
+    $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = task ? `Nowe: ${h.learned}` : h.learned; $("c-lesson").textContent = h.lesson; $("c-data").hidden = false; tab("data"); brief(h, true);
     $("c-test").textContent = "Uruchom"; $("c-test").classList.add("go"); $("c-deploy").hidden = true; $("c-hint").hidden = !task || h.done; $("c-hint").textContent = "Podpowiedź"; tell("");
     box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
   }
@@ -705,7 +675,7 @@ const City = (() => {
   }
   $("c-test").onclick = () => panel.street ? tryStreet() : test(); $("c-deploy").onclick = deploy; $("c-close").onclick = closePanel;
   $("c-hint").onclick = async () => {
-    try { const r = await panel.street ? api("street-hint", { task: panel.h.id, number: hints }) : api("city-hint", { hack: panel.h.id, number: hints }); if (r.hint) { hints++; tell(r.hint); $("c-hint").textContent = hints < 2 ? "Jeszcze jedna" : "Rozwiązanie (połowa nagrody)"; } else tell(`Przepisz ręcznie:\n${r.solution.trim()}`); } catch (err) { tell(err.message); }
+    try { const r = await (panel.street ? api("street-hint", { task: panel.h.id, number: hints }) : api("city-hint", { hack: panel.h.id, number: hints })); if (r.hint) { hints++; tell(r.hint); $("c-hint").textContent = hints < 2 ? "Jeszcze jedna" : "Rozwiązanie (połowa nagrody)"; } else tell(`Przepisz ręcznie:\n${r.solution.trim()}`); } catch (err) { tell(err.message); }
   };
 
   // ---------- sound ----------

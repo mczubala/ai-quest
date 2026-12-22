@@ -1,11 +1,13 @@
 title = "Czerwone bez końca"
 call = ["Brama chodzi. Dobrze.", "Skrzyżowanie za mostem stoi od rana. Światła dają zielone tylko ulicy wschód-zachód, choćby nikt nią nie jechał.", "Szafka świateł jest na rogu. Zielone ma dostać dłuższa kolejka."]
-goal = "Zielone dostaje dłuższa kolejka. Przy remisie jedzie north."
+goal = "Zielone dostaje dłuższa kolejka. Przy remisie wygrywa north."
+gets = "north, east: liczba aut w każdej kolejce (int)"
+gives = "string \"north\" albo \"east\""
 log = "Światła za mostem sterują ruchem, którego nie ma. Kiedyś stałem tam godzinę. Nikt nie jechał. Ktoś jednak liczył."
-fail_tip = "north i east to liczby aut w kolejkach. Porównaj je w if. Remis należy do north, więc użyj >=."
-hint = "if north >= east: i pod spodem return \"north\". Ostatnia linia zostaje."
-learned = "dwa parametry i >="
-lesson = "Funkcja może dostać kilka wartości. Porównujesz je i oddajesz decyzję. Najwięcej usterek siedzi na granicy: co, gdy są równe? Zdecyduj o tym świadomie, wybierając > albo >=."
+fail_tip = "Porównaj north i east w if. Remis należy do north, więc potrzebujesz >=, nie >."
+hint = "if north >= east: a pod spodem return \"north\". Ostatnia linia zostaje."
+learned = "if z dwoma parametrami i edge case"
+lesson = "Funkcja może mieć kilka parametrów i zwrócić decyzję. Najwięcej bugów siedzi w edge cases: co, gdy wartości są równe? Wybór między > a >= to właśnie ta decyzja."
 example = '''
 def wygrywa(gospodarze, goscie):
     if gospodarze > goscie:

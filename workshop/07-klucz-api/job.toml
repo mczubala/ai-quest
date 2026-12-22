@@ -2,8 +2,8 @@ title = "Klucz leży na wierzchu"
 ticket = """Klucz API do ORY jest wpisany w kod, a kod widzi każdy, kto ma repo. Przenieś go do zmiennej środowiskowej ORA_KEY.
 
 Z ustawioną zmienną program ma działać. Bez niej ma stanąć z błędem, w którym pada nazwa ORA_KEY. Starego klucza nie może być w żadnym pliku."""
-learned = "sekrety i zmienne środowiskowe"
-lesson = """Klucze do modeli kosztują pieniądze, a boty przeszukują GitHuba w minuty. Klucz podaje się z zewnątrz: NAZWA=wartość przed poleceniem, plik .env albo sekret w CI. W kodzie czyta go os.environ, czyli zwykły słownik. Klucz, który raz trafił do repo, trzeba unieważnić."""
+learned = "secrets i environment variables"
+lesson = "API key do modelu to pieniądze, a boty skanują GitHuba w minuty. Klucz podaje się z zewnątrz: NAZWA=wartość przed komendą, plik .env albo secret w CI. W kodzie czyta go os.environ, czyli zwykły dict. Klucz, który raz trafił do repo, trzeba unieważnić (revoke)."
 example = """
 import os
 

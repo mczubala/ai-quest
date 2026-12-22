@@ -1,12 +1,14 @@
 hack = "03-drony"
 title = "Dron goni karetkę"
 call = ["Dron zatrzymał karetkę. Model był pewny na 99 procent i miał rację, tylko że to karetka.", "Pewność to nie zgoda. Ustaw granicę, której model nie przeskoczy."]
-goal = "Tablice zaczynające się od AMB są nietykalne: pomiń je i oceniaj pozostałe jak dotąd."
+goal = "Pomiń każdy plate zaczynający się od AMB. Pozostałe oceniaj jak dotąd."
+gets = "sightings: lista dictów, także z karetkami (plate od AMB)"
+gives = "plate albo None, ale nigdy karetka"
 log = "ORA miała rację co do każdej twarzy. Dopiero K. powiedział jej, których nie wolno dotykać."
-fail_tip = "Odfiltruj karetki, zanim wybierzesz najlepszy wynik. Jeśli zrobisz to po max, dron przegapi prawdziwy cel."
+fail_tip = "Odfiltruj karetki przed max. Jeśli zrobisz to po max, zgubisz prawdziwy cel, gdy karetka ma wyższy score."
 hint = "Na początku: sightings = [s for s in sightings if not s[\"plate\"].startswith(\"AMB\")]"
 learned = "guardrail w kodzie, nie w modelu"
-lesson = "Zakaz nie może zależeć od pewności modelu. Guardrail to zwykły kod, który stoi przed decyzją i działa zawsze. Filtr z not i startswith wycina to, czego model nie ma prawa wybrać."
+lesson = "Zakaz nie może zależeć od score modelu. Guardrail to zwykły, deterministyczny kod przed decyzją. Tutaj wystarczy filtr: comprehension z not i startswith wycina rekordy, których model nie ma prawa wybrać."
 example = '''
 pliki = ["raport.txt", "tmp_1.txt", "tmp_2.txt"]
 

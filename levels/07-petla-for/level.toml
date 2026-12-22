@@ -1,10 +1,10 @@
 title = "Fałszywy licznik"
 goal = "Zsumuj zużycie prądu z całej nocy, nie tylko z pierwszej godziny."
 log = "Hala bierze 130 kWh na noc. Maszynom wystarcza 40. Reszta idzie pod podłogę."
-fail_tip = "Licznik kończy po pierwszej godzinie, bo return jest w środku pętli. Cofnij return o 4 spacje, pod słowo for."
+fail_tip = "Funkcja kończy się w pierwszej iteracji, bo return jest wewnątrz pętli. Cofnij return o 4 spacje, równo z for."
 hint = "return result ma stać równo pod for, a nie pod result."
-learned = "pętla for i wcięcia"
-lesson = "Pętla for bierze rzeczy z listy po kolei. To, co jest wcięte, dzieje się za każdym razem. To, co stoi równo z for, dopiero po pętli."
+learned = "for loop i indent"
+lesson = "for bierze elementy listy po kolei, jak foreach. Kod z wcięciem (indent) wykonuje się w każdej iteracji. Kod równo z for dopiero po pętli."
 example = '''
 for imie in ["Ola", "Jan"]:
     print("cześć", imie)   # dwa razy

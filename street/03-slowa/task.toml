@@ -1,9 +1,11 @@
 title = "Kto mówi o bramie"
-goal = "Zaznacz ludzi, którzy wspominają bramę. Każda odmiana słowa, także wielkimi literami."
-fail_tip = "Raz piszą „brama”, raz „bramy”, raz „BRAMA”. Zmniejsz litery przez lower i szukaj wspólnego początku."
+goal = "Zaznacz ludzi, którzy mówią o bramie: w każdej odmianie słowa i niezależnie od wielkości liter."
+gets = "people: lista dictów. says to string"
+gives = "wywołaj mark(...) z listą ludzi"
+fail_tip = "W danych jest „brama”, „bramy” i „BRAMA”. Zrób lower() i szukaj wspólnego początku słowa."
 hint = "if \"bram\" in p[\"says\"].lower()"
-learned = "szukanie po słowach"
-lesson = "Słowo in sprawdza też, czy tekst zawiera inny tekst. To najprostsze wyszukiwanie: szybkie i dosłowne. Zapamiętaj, czego tu nie znajdzie, bo kolejny terminal to naprawia."
+learned = "keyword search: in i lower"
+lesson = "\"abc\" in text sprawdza, czy string zawiera inny string (jak Contains). To keyword search: szybki, ale dosłowny. Zapamiętaj, czego nie znajdzie, bo następny terminal robi to przez semantic search."
 example = '''
 tekst = "Awaria PRĄDU w hali"
 

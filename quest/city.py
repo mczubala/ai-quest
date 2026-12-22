@@ -6,6 +6,8 @@ What the fixed device then does in the streets lives in quest/web/city.js.
 Once every hack is deployed, outages (outages/<id>) send new data to a device, and the player repairs their own code.
 """
 
+from functools import cache
+
 from . import state
 from .game import Game, LevelSave, Refused
 from .levels import Level, check_level, load_levels, run_level
@@ -51,7 +53,15 @@ def _hack(game: Game, hack_id: str) -> tuple[Level, LevelSave]:
 
 
 def _shown(hack: Level) -> dict:
-    return {k: getattr(hack, k) for k in ("call", "goal", "lesson", "example", "csharp", "samples", "bins")}
+    shown = {k: getattr(hack, k) for k in ("call", "goal", "gets", "gives", "lesson", "example", "csharp", "samples", "bins")}
+    return shown | {"wanted": _wanted(hack.id, bool(hack.hack))}
+
+
+@cache
+def _wanted(hack_id: str, is_outage: bool) -> list[dict]:
+    """What the cases of a dry run should give, so that the player sees them before writing any code."""
+    hack = (load_outages() if is_outage else load_hacks())[hack_id]
+    return [{k: e[k] for k in ("label", "expected")} for e in run_level(hack, hack.solution)["events"][:hack.samples]]
 
 
 def view() -> dict:

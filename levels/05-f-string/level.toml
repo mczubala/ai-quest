@@ -4,7 +4,7 @@ log = "Wśród przepustek na 2026 rok jest jedna bez zdjęcia. Numer stanowiska:
 fail_tip = "Na każdej etykiecie jest słowo „name” zamiast imienia. Weź name w klamry, tak jak year."
 hint = "return f\"{name}-{year}\""
 learned = "f-string"
-lesson = "Litera f przed cudzysłowem pozwala wstawiać zmienne w klamrach. Tak składa się też prompty dla modeli AI."
+lesson = "f przed cudzysłowem pozwala wstawiać zmienne w { }, jak $\"...\" w C#. Tak składa się też prompty dla modeli AI."
 example = '''
 miasto = "Gdańsk"
 

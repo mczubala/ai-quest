@@ -1,10 +1,10 @@
 title = "Nieznany obiekt"
 goal = "Dokumenty do działów, a wszystko, czego nie znamy, do pieca."
 log = "Kazała palić próbki. Kazała, głosem z głośnika, którego nie ma na żadnym planie."
-fail_tip = "Maszyna wybucha, bo słowa „sample” nie ma w ROUTES. Zamień [doc] na .get(doc, \"trash\")."
+fail_tip = "Leci KeyError, bo klucza „sample” nie ma w ROUTES. Zamień [doc] na .get(doc, \"trash\")."
 hint = "return ROUTES.get(doc, \"trash\")"
-learned = "słownik i .get()"
-lesson = "Słownik łączy klucz z wartością. Nawias [ ] wybucha, gdy klucza nie ma. Metoda .get() zwraca wtedy wartość zapasową."
+learned = "dict i .get()"
+lesson = "Dict łączy key z value, jak Dictionary w C#. ROUTES[doc] rzuca KeyError, gdy klucza nie ma. ROUTES.get(doc, default) zwraca wtedy default."
 example = '''
 ceny = {"kawa": 12, "sok": 9}
 

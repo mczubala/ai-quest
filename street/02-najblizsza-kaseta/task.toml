@@ -1,9 +1,11 @@
 title = "Zapach taśmy"
-goal = "Zaznacz jedną kasetę: tę, do której masz najbliżej."
-fail_tip = "min potrzebuje wiedzieć, co porównywać. Podaj key: funkcję, która z kasety wyciąga liczbę."
+goal = "Zaznacz jedną kasetę: tę z najmniejszym distance."
+gets = "cassettes: lista dictów z kluczem distance"
+gives = "wywołaj mark(...) z jedną kasetą"
+fail_tip = "Samo min nie wie, jak porównać dwa dicty. Podaj key: funkcję, która z kasety zwraca liczbę."
 hint = "min(cassettes, key=lambda k: k[\"distance\"])"
 learned = "min z key i lambda"
-lesson = "min i max zwracają cały element, nie samą liczbę. Parametr key mówi, po czym porównywać. lambda to krótka funkcja bez nazwy, dokładnie jak w C#."
+lesson = "min i max zwracają cały element, nie samą liczbę. Parametr key to funkcja, która mówi, po czym porównywać (jak MinBy w LINQ). lambda k: k[\"distance\"] to to samo co k => k.Distance w C#."
 example = '''
 sklepy = [{"nazwa": "A", "cena": 7},
           {"nazwa": "B", "cena": 4}]

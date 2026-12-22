@@ -3,7 +3,7 @@ ticket = """Ktoś odbił się przepustką, której nie ma w bazie, i bramka zgas
 
 Uruchom go, przeczytaj, co znalazł, i popraw greeting. Dla nieznanego numeru ma oddać tekst: Nieznana przepustka: 12"""
 learned = "type hints i mypy"
-lesson = """Python nie sprawdza typów w czasie działania. Robi to osobne narzędzie, które czyta kod bez uruchamiania: mypy albo pyright. Badge | None znaczy: przepustka albo nic. Po if badge is None: return ... mypy wie już, że dalej to na pewno Badge."""
+lesson = "Python nie sprawdza typów w runtime. Robi to static type checker, który czyta kod bez uruchamiania: mypy albo pyright. Badge | None to odpowiednik Badge? w C#. Po if badge is None: return ... mypy wie już, że dalej to na pewno Badge (type narrowing)."
 example = """
 def znajdz(nazwa: str) -> Kubek | None: ...
 

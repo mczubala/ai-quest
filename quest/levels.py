@@ -32,6 +32,8 @@ class Level:
     dir: Path
     call: tuple[str, ...] = ()  # city only: what the voice on the phone says
     samples: int = 0  # city only: how many cases a dry run shows, the rest wait in production
+    gets: str = ""  # city only: what the function receives, in one line
+    gives: str = ""  # city only: what it has to return
     hack: str = ""  # outages only: the hack whose deployed code meets new data
 
     @property
@@ -82,6 +84,8 @@ def check_level(level: Level) -> str | None:
     if level.call:  # the city: code opens in a side panel with room for more, and cases are a list, not crates
         if len(level.goal) > 120 or len(level.lesson) > 300 or len(level.log) > 220 or code_lines(level.code) > 16:
             return "za długo: goal do 120 znaków, lesson do 300, log do 220, code.py do 16 linii"
+        if not level.gets or not level.gives:
+            return "brakuje gets albo gives: gracz ma wiedzieć, co funkcja dostaje i co zwraca"
     elif len(level.bins) > 3 or max(map(len, level.bins.values())) > 16:
         return "na ekranie mieszczą się 3 skrzynki z nazwami do 16 znaków"
     elif len(level.goal) > 90 or len(level.lesson) > 220 or len(level.log) > 220 or code_lines(level.code) > 9:

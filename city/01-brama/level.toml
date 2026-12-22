@@ -1,11 +1,13 @@
 title = "Brama na moście"
 call = ["Nie odkładaj. Masz auto K. i jego tablice.", "Brama na moście czyta tablice kamerą. Raz widzi małe litery, raz spację na końcu. Dla niej to obcy.", "Skrzynka sterująca stoi przy nabrzeżu. Popraw kod, a przejedziesz na wschód."]
-goal = "Brama ma poznać tablicę z listy, także z małych liter i ze spacjami."
+goal = "Brama ma otwierać się dla tablic z ALLOWED, nawet gdy input ma małe litery albo zbędne spacje."
+gets = "plate: string z kamery, np. \" k-1994 \""
+gives = "True, gdy tablica jest na liście ALLOWED. Inaczej False"
 log = "Brama na moście przestała mnie wpuszczać w marcu. Tablice się zgadzały. To ja przestałem się zgadzać."
-fail_tip = "Zanim porównasz tablicę z listą, wyczyść ją: strip usuwa spacje z brzegów, upper robi wielkie litery."
+fail_tip = "Znormalizuj plate przed porównaniem: strip() usuwa spacje z brzegów, upper() robi wielkie litery."
 hint = "return plate.strip().upper() in ALLOWED"
-learned = "metody tekstu: strip i upper"
-lesson = "Dane z kamery, formularza i modelu są brudne. Czyści się je na wejściu, zanim cokolwiek porównasz. Metody tekstu oddają nowy tekst, więc można je łączyć kropkami."
+learned = "string methods: strip i upper"
+lesson = "Input z kamery, formularza czy modelu bywa brudny, więc najpierw robisz normalizację, potem porównanie. Metody stringa zwracają nowy string, dlatego możesz je łączyć (method chaining): text.strip().upper()."
 example = '''
 miasto = "  gdynia "
 

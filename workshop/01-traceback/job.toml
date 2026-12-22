@@ -3,7 +3,7 @@ ticket = """K. zostawił w terminalu program, który co rano drukuje raport z no
 
 Uruchom go, znajdź przyczynę i popraw. Gotowe, gdy python main.py wypisze raport z sumą energii."""
 learned = "czytanie traceback"
-lesson = """Traceback czytaj od dołu. Ostatnia linia mówi, co się stało. Tuż nad nią jest plik i numer linii, w której to wybuchło. Wyżej widać, kto kogo wywołał. Kliknij miejsce w terminalu, a otworzę ten plik."""
+lesson = "Traceback (stack trace) czytaj od dołu. Ostatnia linia to typ i treść wyjątku. Tuż nad nią jest plik i numer linii, która go rzuciła. Wyżej widać call stack. Kliknij miejsce w terminalu, a otworzę ten plik."
 example = """
 File "sklep.py", line 9, in rachunek
     return ceny["herbata"]

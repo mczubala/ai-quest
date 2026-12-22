@@ -95,7 +95,7 @@ quest/
     street.py       terminal tasks and the player's own script
     play_street.py  separate process that runs them on a snapshot of the street
     workshop.py     the project on disk, terminal commands, CI
-    web/            the page: city (city.js) and its sound (audio.js), canvas hall, timeline, editor, line explanations
+    web/            the page: city (city.js), its picture (art.js) and sound (audio.js), canvas hall, timeline, editor, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)

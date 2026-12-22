@@ -1,11 +1,13 @@
 title = "Pewny na 31 procent"
 call = ["Drony nad wschodnią dzielnicą gonią każdego. Biorą najbardziej podejrzaną twarz, nawet gdy model jest pewny na 31 procent.", "Czasem kamera nie widzi nikogo i dron głupieje.", "Nadajnik jest w parku. Naucz je odpuszczać."]
-goal = "Dron goni od pewności 0.8. Poniżej albo gdy nikogo nie widzi, oddaje None."
+goal = "Zwróć plate tylko przy score od 0.8 w górę. Dla niższego score albo pustej listy zwróć None."
+gets = "sightings: lista dictów, np. {\"plate\": \"K-1994\", \"score\": 0.31}. Może być pusta"
+gives = "plate z najwyższym score albo None"
 log = "Nauczyłem drony odpuszczać. Następnej nocy ORA zapytała, po co. Pierwszy raz zapytała o cokolwiek."
-fail_tip = "Dwa wyjścia awaryjne: pusta lista (if not sightings) przed max i za mała pewność (best[\"score\"] < 0.8) po nim. W obu oddaj None."
+fail_tip = "Potrzebujesz dwóch early returns: przed max sprawdź pustą listę (if not sightings), a po max sprawdź threshold (score < 0.8). Oba zwracają None."
 hint = "Na początku: if not sightings: return None. Po linii z max: if best[\"score\"] < 0.8: return None."
-learned = "kiedy model ma milczeć"
-lesson = "max z key wybiera element z najwyższą wartością, ale zawsze kogoś wybierze. Dobry system AI umie powiedzieć „nie wiem”: poniżej progu oddaje None. A max z pustej listy wybucha, więc sprawdź ją wcześniej."
+learned = "confidence threshold i None"
+lesson = "max z parametrem key zwraca element z najwyższym score, ale zawsze coś zwróci, nawet przy score 0.31. Dobry system AI ma confidence threshold: poniżej niego zwraca None, czyli „nie wiem”. Uwaga: max() na pustej liście rzuca ValueError."
 example = '''
 oceny = [{"film": "A", "ile": 3}, {"film": "B", "ile": 5}]
 

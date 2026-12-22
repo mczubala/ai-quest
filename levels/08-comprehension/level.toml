@@ -1,10 +1,10 @@
 title = "Powyżej tysiąca"
 goal = "Śledczy chce zobaczyć tylko przelewy powyżej 1000 zł."
 log = "Duże przelewy idą na jedno konto. Tytuł zawsze ten sam: na okna dla ORY. Tu nie ma okien."
-fail_tip = "Śledczy dostał wszystko. Dopisz przed ostatnim nawiasem: if doc[\"amount\"] > 1000"
+fail_tip = "Teraz przechodzą wszystkie elementy. Dopisz filtr przed ostatnim nawiasem: if doc[\"amount\"] > 1000"
 hint = "return [doc for doc in docs if doc[\"amount\"] > 1000]"
 learned = "list comprehension"
-lesson = "To pętla for zapisana w jednej linii. Bierze rzeczy z listy i robi z nich nową listę. if na końcu wybiera, które zostają."
+lesson = "List comprehension to for loop w jednej linii, który buduje nową listę. if na końcu działa jak Where w LINQ: wybiera, które elementy zostają."
 example = '''
 liczby = [1, 5, 9]
 

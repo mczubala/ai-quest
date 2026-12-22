@@ -40,6 +40,8 @@ class Task:
     data: list[str]  # which lists the panel shows a sample of
     skills: dict[str, int]
     dir: Path
+    gets: str = ""  # what the code works on, in one line
+    gives: str = ""  # what it has to do with it
     unlocks: str = ""  # a tool the player may use in their own script afterwards
 
     @property
@@ -112,7 +114,7 @@ def view() -> dict:
     listed = []
     for task in load_tasks().values():
         saved = game.street.get(task.id, LevelSave())
-        listed.append({k: getattr(task, k) for k in ("id", "title", "goal", "learned", "lesson", "example", "csharp", "data", "unlocks")}
+        listed.append({k: getattr(task, k) for k in ("id", "title", "goal", "learned", "lesson", "example", "csharp", "data", "unlocks", "gets", "gives")}
                       | {"done": bool(saved.stars), "code": saved.code or task.code})
     return {"tasks": listed, "tools": _unlocked(game), "script": game.street_script or STARTER}
 
@@ -162,6 +164,8 @@ def hint(task_id: str, number: int) -> dict:
 def check_task(task: Task) -> str | None:
     if len(task.goal) > 120 or len(task.lesson) > 300 or code_lines(task.solution) > 10:
         return "za długo: goal do 120 znaków, lesson do 300, solution.py do 10 linii"
+    if not task.gets or not task.gives:
+        return "brakuje gets albo gives: gracz ma wiedzieć, na czym pracuje kod i co ma zrobić"
     if unknown := set(task.skills) - set(tomllib.loads((ROOT / "gm/skill_map.toml").read_text())):
         return f"umiejętności spoza gm/skill_map.toml: {unknown}"
     solved = run(other_street(), task.solution, all_tools())

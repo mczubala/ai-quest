@@ -89,8 +89,21 @@ def test_courier_keeps_the_best_streak():
     assert city.view()["courier_best"] == 51
 
 
+def test_player_sees_input_output_and_expected_results_before_the_first_try():
+    first = city.view()["hacks"][0]
+    assert first["gets"] and first["gives"]
+    assert len(first["wanted"]) == first["samples"]
+    assert {case["expected"] for case in first["wanted"]} <= set(first["bins"])
+
+
 def test_every_hack_and_cassette_has_a_place_on_the_map():
     script = (ROOT / "quest/web/city.js").read_text()
     assert script.count("{ phone: at(") == len(HACKS)
     tapes = re.search(r"const TAPES = \[(.*?)\]\.map", script).group(1)
     assert tapes.count("[") == city.CASSETTES
+
+
+def test_page_waits_for_the_answer_and_not_for_the_condition():
+    """`await a ? f() : g()` hands over a promise. That is how the hint button once broke."""
+    for script in (ROOT / "quest/web").glob("*.js"):
+        assert not re.search(r"await [\w.]+ \?[^?.]", script.read_text()), script.name

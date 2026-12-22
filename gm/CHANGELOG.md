@@ -1,5 +1,13 @@
 # Patch notes
 
+## v4.3 — Światła miasta
+- Prawdziwa noc: latarnie, neony i reflektory oświetlają ulicę, a światła aut zatrzymują się na ścianach. Hak na światła naprawdę gasi dzielnicę.
+- Mokry asfalt, kałuże z odbiciami, para ze studzienek, dym z komina Zakładu 9.
+- Różne modele aut ze światłami stopu, przechodnie z parasolami, drzewa, dachy i nowe drony.
+- Zadania w mieście pokazują, co funkcja dostaje, co zwraca i jakie wyniki są oczekiwane, zanim napiszesz kod.
+- Naprawiony przycisk Podpowiedź w mieście. Pokazywał błąd zamiast wskazówki.
+- Opisy zadań w całej grze używają angielskich terminów: threshold, default, edge case, KeyError.
+
 ## v4.2 — Ciszej
 - Tło miasta jest dużo cichsze: deszcz nadchodzi i cichnie, silnik mruczy spokojniej, telefon dzwoni rzadziej.
 - Radio startuje wyłączone. R je włącza.

@@ -3,7 +3,7 @@ ticket = """Funkcja is_night mówi, czy dana godzina należy do nocnej zmiany. Z
 
 Uruchom pytest, przeczytaj, czego testy oczekują, i popraw kod. Testów nie zmieniaj: to one mają rację."""
 learned = "praca z pytest"
-lesson = """pytest sam znajduje pliki test_*.py i funkcje test_*. Linia z > to asercja, która padła. Linie z E pokazują, co wyszło naprawdę. Na dole jest lista porażek. pytest -x zatrzymuje się na pierwszej, a pytest -k noon uruchamia tylko testy z noon w nazwie."""
+lesson = "pytest sam znajduje pliki test_*.py i funkcje test_*. Linia z > to assert, który nie przeszedł, a linie z E pokazują actual i expected. Na dole jest summary. pytest -x zatrzymuje się na pierwszym failu, a pytest -k noon uruchamia tylko testy z noon w nazwie."
 example = """
 >   assert rabat(100) == 90
 E   assert 100 == 90

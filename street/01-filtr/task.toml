@@ -1,9 +1,11 @@
 title = "Kto stoi"
 goal = "Zaznacz wszystkie auta, które stoją (speed równe 0)."
-fail_tip = "Warunek stoi na końcu, po if. Porównanie to dwa znaki równości: ==."
+gets = "cars: lista dictów. speed to liczba, 0 gdy auto stoi"
+gives = "wywołaj mark(...) z listą aut"
+fail_tip = "Warunek dopisz na końcu comprehension, po if. Równość to dwa znaki: ==."
 hint = "[c for c in cars if c[\"speed\"] == 0]"
-learned = "filtr na słownikach"
-lesson = "Każde auto na ulicy to słownik. Comprehension z if przechodzi po liście i zostawia te, które spełniają warunek. Tak filtruje się rekordy, dokumenty i wyniki modelu."
+learned = "list comprehension z filtrem"
+lesson = "Każde auto to dict. List comprehension z if przechodzi po liście i zostawia elementy, które spełniają warunek. To odpowiednik Where z LINQ. Tak filtruje się rekordy, dokumenty i outputy modelu."
 example = '''
 filmy = [{"tytul": "Obcy", "rok": 1979},
          {"tytul": "Dune", "rok": 2021}]

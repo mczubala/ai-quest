@@ -1,12 +1,14 @@
 hack = "03-drony"
 title = "Model bez score"
 call = ["Drony znowu gonią, a zaraz potem się wyłączają.", "Ktoś podmienił model. Nowy czasem pomija pole score w odpowiedzi."]
-goal = "Brak pola score znaczy pewność 0. Próg 0.8 i pusta lista działają jak dotąd."
+goal = "Brak klucza score oznacza score 0. Threshold 0.8 i pusta lista działają jak dotąd."
+gets = "sightings: lista dictów, ale część nie ma klucza score"
+gives = "plate albo None, jak dotąd"
 log = "Nowy model był szybszy i tańszy. Raz na dziesięć odpowiedzi zapominał pola. Nikt nie zapisał, że to się liczy."
-fail_tip = "s[\"score\"] przy braku klucza rzuca KeyError. Metoda get oddaje wartość domyślną. Klucz czytasz w dwóch miejscach."
+fail_tip = "s[\"score\"] bez klucza rzuca KeyError. Użyj s.get(\"score\", 0). Klucz czytasz w dwóch miejscach: w key i w if."
 hint = "key=lambda s: s.get(\"score\", 0), a w if: best.get(\"score\", 0) < 0.8"
-learned = "get z wartością domyślną"
-lesson = "Odpowiedź modelu to dane z zewnątrz. Pole, które było zawsze, jutro może zniknąć. Zdecyduj, co wtedy: tutaj brak pewności to zero pewności. W większym projekcie pilnuje tego Pydantic."
+learned = "dict.get z wartością default"
+lesson = "Response z modelu to dane z zewnątrz: klucz, który był zawsze, jutro może zniknąć. d[\"x\"] rzuca wtedy KeyError, a d.get(\"x\", 0) zwraca default. W większym projekcie pilnuje tego schema, np. Pydantic."
 example = '''
 film = {"tytul": "Obcy"}
 

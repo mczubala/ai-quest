@@ -4,8 +4,8 @@ ticket = """K. napisał moduł alarmów, ale nikt go nie podłączył. Raport ma
 ALARM 3:00 pod podłogą 90 kWh
 
 Uważaj: moduł K. przy okazji drukuje swój własny test. W raporcie ma go nie być."""
-learned = "moduły, import i __main__"
-lesson = """Plik to moduł, folder to package. Import wykonuje cały plik od góry do dołu, razem z print na końcu. Kod, który ma ruszyć tylko przy bezpośrednim uruchomieniu, chowa się pod if __name__ == "__main__"."""
+learned = "modules, import i __main__"
+lesson = "Plik to module, folder to package. Import wykonuje cały plik od góry do dołu, razem z print na końcu. Kod, który ma ruszyć tylko przy bezpośrednim uruchomieniu, wstaw pod if __name__ == \"__main__\"."
 example = """
 # kawa.py
 def zaparz(gramy):

@@ -4,7 +4,7 @@ log = "Zakład zamknięto w 1994 roku. Taśma jest ciepła. Coś ciągle tu prac
 fail_tip = "Faktura poszła do pieca. Zmień \"trash\" na \"archive\" i uruchom jeszcze raz."
 hint = "return \"archive\""
 learned = "funkcja i return"
-lesson = "Funkcja to maszyna. Coś do niej wpada (doc), a to, co stoi po return, wypada. Tutaj wypada nazwa skrzynki."
+lesson = "Funkcja dostaje argument (doc) i zwraca wartość po return. Tutaj zwraca nazwę skrzynki, do której trafi dokument."
 example = '''
 def powitanie(imie):
     return "cześć"

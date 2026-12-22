@@ -80,10 +80,15 @@ Dzielnica z góry. Gracz sam prosił o poprawki miasta i o więcej interakcji, k
 
 W mieście wskazówki przychodzą same: `fail_tip` po drugiej nieudanej próbie, `hint` po czwartej. `fail_tip` ma tłumaczyć pomysł i nazwać potrzebne metody, a `hint` pokazać dokładną linię. Gracz na pierwszym haku zrobił 15 czerwonych testów, bo gra milczała.
 
+Każdy hak, awaria i terminal ma też `gets` (co funkcja dostaje, z przykładem) i `gives` (co zwraca albo co ma wywołać), po jednej linii. Gracz widzi je razem z oczekiwanymi wynikami, zanim napisze kod.
+
 Limity w mieście: `goal` do 120 znaków, `lesson` do 300, `log` do 220.
 
 ## Język
-Po polsku, prosto, krótkie zdania. Terminy programistyczne zostają po angielsku, jak w ofertach pracy (threshold, retry, prompt injection). Zwracaj się do gracza na „Ty”, bez zakładania płci. `README.md` jest po angielsku.
+Po polsku, krótkie zdania, ale terminy techniczne **zawsze po angielsku**, tak jak mówi się w zespole: threshold, score, input, output, response, edge case, default, key, dict, slice, retry, guardrail, tool call, secret, fail. Gracz sam zwrócił uwagę, że spolszczenia brzmią dziwnie.
+- Źle: „kiedy model ma milczeć”, „max z pustej listy wybucha”, „wartość zapasowa”, „próg modelu”.
+- Dobrze: „confidence threshold i None”, „max() na pustej liście rzuca ValueError”, „default”, „threshold modelu”.
+Nazywaj wyjątki po imieniu (KeyError, TypeError) i pokazuj odpowiednik z C#, gdy pomaga (Where, MinBy, Task.WhenAll). `goal` mówi wprost, co kod ma zrobić, razem z edge cases. Metafory zostaw dla dziennika i rozmów telefonicznych. Zwracaj się do gracza na „Ty”, bez zakładania płci. `README.md` jest po angielsku.
 
 ## Backlog i patch notes
 Zrób pozycje z `gm/BACKLOG.md`, które mieszczą się w przebiegu, i odhacz je (`- [x]`). Silnik w `quest/` zmieniaj tylko dla pozycji z backlogu albo żeby naprawić błąd, zawsze z testem w `tests/`.

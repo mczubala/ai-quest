@@ -1,12 +1,14 @@
 hack = "02-swiatla"
 title = "Karetka na czerwonym"
 call = ["Karetka stoi na skrzyżowaniu za mostem.", "Dodali jej nadajnik, więc światła dostają trzecią wartość: ulicę, którą jedzie. Twoja funkcja przyjmuje dwie."]
-goal = "Trzeci parametr ambulance to \"north\", \"east\" albo nic. Gdy jest, ta ulica ma zielone. Bez niego działa jak dotąd."
+goal = "Gdy podano ambulance, zielone dostaje ta ulica. Bez tego argumentu funkcja działa jak dotąd."
+gets = "north, east jak dotąd oraz opcjonalne ambulance: \"north\", \"east\" albo brak"
+gives = "string \"north\" albo \"east\""
 log = "Karetka czekała cztery minuty. W logach wszystko było zielone, bo log pisał ten sam program."
-fail_tip = "Parametr z wartością domyślną można pominąć przy wywołaniu: def f(a, b, c=None). Sprawdź go na samym początku."
+fail_tip = "Parametr z wartością default można pominąć w wywołaniu: def f(a, b, c=None). Sprawdź go na początku funkcji."
 hint = "def green_for(north, east, ambulance=None): i od razu if ambulance: return ambulance"
-learned = "parametr z wartością domyślną"
-lesson = "Wartość domyślna pozwala rozszerzyć funkcję i nie zepsuć nikogo, kto woła ją po staremu. Tak dodaje się opcje do API i narzędzi agenta."
+learned = "default parameter"
+lesson = "Default parameter pozwala dodać argument bez breaking change: stare wywołania działają dalej. Tak rozszerza się API i tools agenta."
 example = '''
 def kawa(rozmiar, cukier=0):
     return f"{rozmiar}, cukier: {cukier}"

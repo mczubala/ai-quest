@@ -4,7 +4,7 @@ log = "We wszystkich umowach jest ten sam klient. Podpisuje się ORA. Bez nazwis
 fail_tip = "Umowa poszła do pieca, bo maszyna jej nie zna. Zamień linię z # na: elif doc == \"contract\": a pod nią dodaj return \"legal\"."
 hint = "elif doc == \"contract\":\n        return \"legal\""
 learned = "if, elif, else"
-lesson = "if sprawdza warunek, elif kolejny, a else łapie całą resztę. Zamiast klamer są dwukropek i wcięcie 4 spacji."
+lesson = "if sprawdza warunek, elif to else if, a else łapie resztę. Zamiast klamer { } masz dwukropek i wcięcie (indent) 4 spacji."
 example = '''
 if wiek < 7:
     bilet = "darmowy"

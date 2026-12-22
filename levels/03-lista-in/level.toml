@@ -3,8 +3,8 @@ goal = "Do archiwum idą faktury, umowy i paragony. Spam do pieca."
 log = "Lista dopuszczonych dokumentów rośnie co noc. Nikt z ludzi jej nie edytuje."
 fail_tip = "Na liście GOOD jest tylko faktura. Dopisz po przecinku \"contract\" i \"receipt\"."
 hint = "GOOD = [\"invoice\", \"contract\", \"receipt\"]"
-learned = "lista i słowo in"
-lesson = "Lista to kilka wartości w nawiasach kwadratowych. Słowo in pyta, czy coś na niej jest."
+learned = "list i operator in"
+lesson = "Lista to kilka wartości w nawiasach [ ]. Operator in sprawdza, czy element jest na liście, jak Contains w C#."
 example = '''
 owoce = ["jabłko", "gruszka"]
 

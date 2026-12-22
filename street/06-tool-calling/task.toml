@@ -1,9 +1,11 @@
 title = "Ręce dla modelu"
-goal = "Wykonaj polecenia modelu z replies. Narzędzia spoza słownika tools pomiń."
-fail_tip = "json.loads zamienia tekst na słownik. Potem sprawdź, czy call[\"tool\"] jest w tools, zanim cokolwiek uruchomisz."
+goal = "Wykonaj tool calls z replies. Pomiń narzędzia, których nie ma w dict tools."
+gets = "replies: lista stringów JSON, np. {\"tool\": \"honk\", \"plate\": \"WX-1373\"}"
+gives = "wywołaj funkcję z dicta tools na aucie find(plate)"
+fail_tip = "json.loads robi ze stringa dict. Zanim cokolwiek wywołasz, sprawdź, czy call[\"tool\"] jest w tools."
 hint = "if call[\"tool\"] in tools: a pod spodem tools[call[\"tool\"]](find(call[\"plate\"]))"
-learned = "tool calling z listą dozwolonych"
-lesson = "Model niczego nie uruchamia. Zwraca JSON z nazwą narzędzia i argumentami, a wykonuje je Twój kod. Słownik nazwa → funkcja to cały mechanizm agenta, a sprawdzenie in tools to jego hamulec."
+learned = "tool calling z allow list"
+lesson = "Model sam niczego nie uruchamia. Zwraca JSON z nazwą tool i argumentami, a wykonuje go Twój kod. Dict nazwa → funkcja to rdzeń agenta, a sprawdzenie in tools to allow list, czyli jego hamulec."
 example = '''
 import json
 

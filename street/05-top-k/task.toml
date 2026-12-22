@@ -1,9 +1,11 @@
 title = "Trzej najszybsi"
-goal = "Zatrzymaj trzy najszybsze auta. Patroli nie ruszaj (patrol równe True)."
-fail_tip = "Najpierw odfiltruj patrole, potem sortuj malejąco (reverse=True), na końcu weź [:3]."
+goal = "Zatrzymaj trzy najszybsze auta. Pomiń patrole (patrol równe True)."
+gets = "cars: lista dictów. speed to liczba, patrol to True albo False"
+gives = "wywołaj stop(...) z listą trzech aut"
+fail_tip = "Najpierw odfiltruj patrole, potem sorted z reverse=True (malejąco), na końcu slice [:3]."
 hint = "sorted(cywile, key=lambda c: c[\"speed\"], reverse=True)[:3]"
-learned = "sorted, reverse i [:3]"
-lesson = "Posortuj, utnij, działaj. Ten wzór nazywa się top-k i wraca w RAG, rankingach i evalach. Filtr zawsze przed cięciem: inaczej zabronione elementy zjedzą miejsca dobrym."
+learned = "top-k: sorted, reverse i slice"
+lesson = "Filtr, sort, slice: ten pattern to top-k i wraca w RAG, rankingach i evalach. Filtr zawsze przed slice. Inaczej odrzucone elementy zajmą miejsca tym dobrym."
 example = '''
 wyniki = [4, 9, 1, 7]
 
