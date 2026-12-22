@@ -14,6 +14,7 @@ PORT = 8421
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 MAX_BODY = 100_000
+OUTDATED = "Gra ma nową wersję, a w tle działa stara. W oknie gry wciśnij Ctrl+C i uruchom ją jeszcze raz: uv run quest. Skopiuj najpierw swój kod."
 ACTIONS = {
     "state": lambda b: game.view(),
     "preview": lambda b: game.preview(b["level"]),
@@ -44,8 +45,13 @@ ACTIONS = {
 }
 
 
+def code_version() -> float:
+    return max(p.stat().st_mtime for p in Path(__file__).parent.glob("*.py"))
+
+
 class Handler(BaseHTTPRequestHandler):
     token = secrets.token_urlsafe(24)
+    started_with = code_version()
     lock = threading.Lock()  # one save file, one writer at a time
 
     def _local(self) -> bool:
@@ -68,6 +74,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {"error": "Odśwież stronę."})
         if action is None or size > MAX_BODY:
             return self._json(404, {"error": "Nie ma takiej akcji."})
+        if code_version() != self.started_with:  # tasks on disk may already need the new code, and every answer would fail
+            return self._json(409, {"error": OUTDATED})
         try:
             body = json.loads(self.rfile.read(size) or b"{}")
             with self.lock:

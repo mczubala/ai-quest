@@ -50,13 +50,15 @@ def sort_each(fn: Callable[[Any], Any], docs: Iterable[Doc], bins: dict[str, str
         except Exception as exc:
             events.append(trip(doc, None, i, i + 1, f"{type(exc).__name__}: {exc}"))
             continue
-        note = "" if out in bins else f"return {out!r}: nie ma takiej skrzynki"
-        events.append(trip(doc, out if out in bins else None, i, i + 1, note))
+        known = isinstance(out, str) and out in bins
+        note = "" if known else f"return {out!r}: nie ma takiej skrzynki"
+        events.append(trip(doc, out if known else None, i, i + 1, note))
     return Result(events)
 
 
 def split_batch(chosen: Any, docs: list[Doc], picked: str, rest: str) -> Result:
-    """The player's function took the whole list and returned the chosen items."""
-    if not isinstance(chosen, list):
+    """The player's function took the whole list and returned the chosen items: a list, a tuple, a filter or a generator."""
+    if isinstance(chosen, (str, dict)) or not isinstance(chosen, Iterable):
         return Result([trip(d, None, i, i + 1, "funkcja ma zwrócić listę") for i, d in enumerate(docs)])
+    chosen = list(chosen)
     return Result([trip(d, picked if d.value in chosen else rest, i, i + 1) for i, d in enumerate(docs)])

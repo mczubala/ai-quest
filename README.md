@@ -75,10 +75,11 @@ levels/<NN-slug>/
     level.toml      goal, lesson, example, hints, diary entry, bins, skills
     code.py         the broken machine the player starts with
     solution.py     the simplest fix, its length sets the third star
+    also/*.py       other correct solutions, which the judge must accept too
     world.py        feeds documents to the player's function and reports each trip
 city/<NN-slug>/       same files as a level, plus the phone call and how many cases a test shows
 outages/<NN-slug>/    new data for a hack that is already deployed
-street/<NN-slug>/     terminal task: task.toml, code.py, solution.py
+street/<NN-slug>/     terminal task: task.toml, code.py, solution.py, also/
 workshop/<NN-slug>/
     job.toml        ticket, lesson, commands, hints, diary entry
     files/          copied into the project when the job starts

@@ -23,4 +23,4 @@ def test_key_comes_from_outside():
 def test_missing_key_stops_the_program():
     out = connect()
     assert out.returncode != 0, "Bez ORA_KEY program działa dalej, jakby nic się nie stało. Ma stanąć."
-    assert "ORA_KEY" in out.stderr, "Program staje, ale komunikat nie mówi, że brakuje ORA_KEY."
+    assert "ORA_KEY" in out.stderr + out.stdout, "Program staje, ale komunikat nie mówi, że brakuje ORA_KEY."

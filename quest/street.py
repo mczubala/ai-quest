@@ -1,6 +1,6 @@
 """The street as data: tasks on terminals and the player's own script, both run on a snapshot of the live city.
 
-A task passes when the player's code asks for exactly what `solution.py` asks for, on the street and on a second,
+A task passes when the player's code asks for the same things as `solution.py`, on the street and on a second,
 made-up street, so an answer typed in by hand does not count.
 """
 
@@ -10,13 +10,14 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import sandbox, state
 from .game import Game, LevelSave, Refused
-from .levels import code_lines
+from .levels import check_also, code_lines
 from .missions import ROOT
 
 TASKS = ROOT / "street"
@@ -42,6 +43,7 @@ class Task:
     dir: Path
     gets: str = ""  # what the code works on, in one line
     gives: str = ""  # what it has to do with it
+    same: tuple[str, ...] = ()  # items equal in these fields are interchangeable: two cars with one speed
     unlocks: str = ""  # a tool the player may use in their own script afterwards
 
     @property
@@ -94,17 +96,23 @@ def _unlocked(game: Game) -> list[str]:
     return [*BASIC_TOOLS, *(t.unlocks for t in load_tasks().values() if t.unlocks and game.street.get(t.id, LevelSave()).stars)]
 
 
+def _asked(task: Task, result: dict, world: dict) -> Counter:
+    """What the code asked for. With `task.same` a tie may be settled either way."""
+    items = {item["id"]: item for name in ("cars", "people", "cassettes") for item in world.get(name, [])}
+    return Counter((tool, tuple(items[id_][field] for field in task.same) or id_) for tool, id_ in result["actions"])
+
+
 def judge(task: Task, code: str, world: dict) -> dict:
     """Runs the player's code and the reference on both streets at the same time."""
     tools, other = all_tools(), other_street()
     with ThreadPoolExecutor(max_workers=4) as pool:
         mine, right, hidden, wanted = pool.map(lambda job: run(*job, tools), [(world, code), (world, task.solution), (other, code), (other, task.solution)])
-    live = bool(right["error"]) or mine["actions"] == right["actions"]  # nothing to find on the street right now: the other one decides
-    verdict = ""
-    if not mine["error"] and not live:
-        missing, extra = (len({*map(tuple, a["actions"])} - {*map(tuple, b["actions"])}) for a, b in ((right, mine), (mine, right)))
-        verdict = f"Brakuje: {missing}. Niepotrzebnie: {extra}."
-    elif not mine["error"] and hidden["actions"] != wanted["actions"]:
+    if right["error"] and not hidden["error"]:  # nothing to find on the street right now: the other one decides
+        mine = mine | {"error": None}
+    asked, expected, verdict = _asked(task, mine, world), _asked(task, right, world), ""
+    if not mine["error"] and not right["error"] and asked != expected:
+        verdict = f"Brakuje: {(expected - asked).total()}. Niepotrzebnie: {(asked - expected).total()}."
+    elif not mine["error"] and (hidden["error"] or _asked(task, hidden, other) != _asked(task, wanted, other)):
         verdict = "Tu zadziałało, ale na innej ulicy już nie." + (f" {hidden['error']['text']}" if hidden["error"] else " Kod ma liczyć na danych, nie na tym, co akurat widać.")
     return mine | {"passed": not mine["error"] and not verdict, "verdict": verdict}
 
@@ -175,4 +183,4 @@ def check_task(task: Task) -> str | None:
         return "code.py od razu przechodzi, nie ma czego robić"
     if not (result := judge(task, task.solution, other_street(4)))["passed"]:
         return f"solution.py nie przechodzi: {result}"
-    return None
+    return check_also(task.dir, lambda code: judge(task, code, other_street(4))["passed"])

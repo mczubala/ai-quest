@@ -29,8 +29,8 @@ def run(machine):
         start, end = (round((t - begin) / SECOND, 1) for t in times[doc.value])
         events.append(trip(doc, "done", start, end))
     total = max(e.end for e in events)
-    complete = all(e.ok for e in events) and list(results or []) == [f"tekst {d.value}" for d in DOCS]
-    fast = total <= 2
+    complete = all(e.ok for e in events) and sorted(results or []) == [f"tekst {d.value}" for d in DOCS]  # any order: nobody asked for one
+    fast = round(total) <= 2  # the same rounding as on the meter
     message = "" if complete else "Funkcja ma zwrócić wyniki wszystkich skanów."
     if complete and not fast:
         message = "Wszystko dojechało, ale za wolno."

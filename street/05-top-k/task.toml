@@ -15,6 +15,7 @@ csharp = '''
 cars.Where(c => !c.Patrol)
     .OrderByDescending(c => c.Speed)
     .Take(3)'''
+same = ["speed", "patrol"]
 data = ["cars"]
 unlocks = "stop"
 

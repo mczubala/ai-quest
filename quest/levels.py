@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -79,6 +80,16 @@ def run_level(level: Level, code: str) -> dict:
         return failure(f"Maszyna nagle się wyłączyła. {out.stderr.strip()[-300:]}")
 
 
+def check_also(folder: Path, passes: Callable[[str], bool]) -> str | None:
+    """`also/` holds other correct ways to solve the task. All must pass, so the judge cannot insist on ours."""
+    others = sorted((folder / "also").glob("*.py"))
+    if not others:
+        return "brakuje also/*.py: innego poprawnego rozwiązania, które też ma przejść"
+    if rejected := [p.name for p in others if not passes(p.read_text())]:
+        return f"poprawny kod nie przechodzi: also/{', also/'.join(rejected)}"
+    return None
+
+
 def check_level(level: Level) -> str | None:
     """Quality gate for one level. Returns the problem, or None when the level is playable."""
     if level.call:  # the city: code opens in a side panel with room for more, and cases are a list, not crates
@@ -101,4 +112,4 @@ def check_level(level: Level) -> str | None:
         return f"solution.py nie przechodzi: {solved['error'] or [e for e in solved['events'] if not e['ok']]}"
     if stray := {e["expected"] for e in solved["events"]} - set(level.bins):
         return f"world.py używa skrzynek spoza level.toml: {stray}"
-    return None
+    return check_also(level.dir, lambda code: run_level(level, code)["passed"])

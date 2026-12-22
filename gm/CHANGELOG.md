@@ -1,5 +1,11 @@
 # Patch notes
 
+## v4.4 — Poprawny kod przechodzi
+- Terminale uznają remisy (dwa auta z tą samą prędkością) i dają się zaliczyć, gdy wszystkie kasety są już zebrane.
+- Hala przyjmuje też `filter`, generator i tuple, a skany mogą wrócić w dowolnej kolejności.
+- Każde zadanie ma teraz sprawdzone alternatywne rozwiązania.
+- Po aktualizacji gra mówi wprost, że trzeba ją uruchomić ponownie.
+
 ## v4.3 — Światła miasta
 - Prawdziwa noc: latarnie, neony i reflektory oświetlają ulicę, a światła aut zatrzymują się na ścianach. Hak na światła naprawdę gasi dzielnicę.
 - Mokry asfalt, kałuże z odbiciami, para ze studzienek, dym z komina Zakładu 9.

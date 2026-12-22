@@ -39,7 +39,7 @@ def test_solving_pays_once():
 
 def test_nothing_to_find_on_the_street_is_not_held_against_the_player():
     empty = {"cars": [], "people": [], "cassettes": [], "replies": []}
-    assert street.attempt("02-najblizsza-kaseta", TASKS["02-najblizsza-kaseta"].solution, empty)["passed"] is False
+    assert street.attempt("02-najblizsza-kaseta", TASKS["02-najblizsza-kaseta"].solution, empty)["passed"]
     assert street.judge(TASKS["02-najblizsza-kaseta"], "if cassettes:\n    mark(min(cassettes, key=lambda k: k['distance']))", empty)["passed"]
 
 

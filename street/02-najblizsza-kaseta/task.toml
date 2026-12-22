@@ -14,6 +14,7 @@ min(sklepy, key=lambda s: s["cena"])
 # {"nazwa": "B", "cena": 4}'''
 csharp = '''
 var najblizsza = cassettes.MinBy(k => k.Distance);'''
+same = ["distance"]
 data = ["cassettes"]
 
 [skills]
