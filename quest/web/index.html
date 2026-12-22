@@ -21,12 +21,13 @@
   <p id="c-goal" class="hud"></p>
   <p id="c-heat" class="hud" hidden></p>
   <p id="c-banner" class="hud" role="status" aria-live="polite" hidden></p>
+  <p id="c-tools" class="hud" hidden></p>
   <p id="c-prompt" class="hud" hidden></p>
   <div id="c-talk" hidden><b id="c-who"></b><p id="c-line" aria-live="polite"></p><button id="c-more">Dalej (E)</button></div>
   <section id="c-panel" aria-label="Kod urządzenia" hidden>
     <h2 id="c-title"></h2><p id="c-what"></p>
     <div class="lesson"><h3 id="c-learned"></h3><p id="c-lesson"></p>
-      <div class="tabs"><button data-ctab="example">Przykład</button><button data-ctab="csharp">To samo w C#</button></div><pre id="c-example"></pre></div>
+      <div class="tabs"><button data-ctab="data" id="c-data" hidden>Dane</button><button data-ctab="example">Przykład</button><button data-ctab="csharp">To samo w C#</button></div><pre id="c-example"></pre></div>
     <div class="editor numbered"><div id="c-paint" aria-hidden="true"></div><textarea id="c-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Kod urządzenia"></textarea></div>
     <p id="c-explain" class="note"></p>
     <div class="actions"><button id="c-test">Testuj</button><button id="c-deploy" class="go">Wdróż</button><button id="c-hint">Podpowiedź</button><button id="c-close">Odejdź</button></div>
@@ -107,6 +108,7 @@
 <script src="/shared.js"></script>
 <script src="/factory.js"></script>
 <script src="/bench.js"></script>
+<script src="/audio.js"></script>
 <script src="/city.js"></script>
 <script src="/game.js"></script>
 </body>

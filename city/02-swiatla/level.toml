@@ -1,5 +1,5 @@
 title = "Czerwone bez końca"
-call = ["Przejechałeś. Dobrze.", "Skrzyżowanie za mostem stoi od rana. Światła dają zielone tylko ulicy wschód-zachód, choćby nikt nią nie jechał.", "Szafka świateł jest na rogu. Zielone ma dostać dłuższa kolejka."]
+call = ["Brama chodzi. Dobrze.", "Skrzyżowanie za mostem stoi od rana. Światła dają zielone tylko ulicy wschód-zachód, choćby nikt nią nie jechał.", "Szafka świateł jest na rogu. Zielone ma dostać dłuższa kolejka."]
 goal = "Zielone dostaje dłuższa kolejka. Przy remisie jedzie north."
 log = "Światła za mostem sterują ruchem, którego nie ma. Kiedyś stałem tam godzinę. Nikt nie jechał. Ktoś jednak liczył."
 fail_tip = "north i east to liczby aut w kolejkach. Porównaj je w if. Remis należy do north, więc użyj >=."

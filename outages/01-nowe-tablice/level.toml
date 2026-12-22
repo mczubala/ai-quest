@@ -1,0 +1,27 @@
+hack = "01-brama"
+title = "Nowe tablice"
+call = ["Brama wariuje. Od rana otwiera się i zamyka.", "Drukarnia wypuściła tablice ze spacją zamiast kreski. Twój kod ich nie zna."]
+goal = "„K 1994” to ta sama tablica co „K-1994”. Stare przypadki mają działać dalej."
+log = "Zmienili znak na tablicach i nikomu nie powiedzieli. Tak się tu psują rzeczy: nie od starości, od nowych danych."
+fail_tip = "Metoda replace zamienia każde wystąpienie jednego tekstu na drugi. Kolejność ma znaczenie: najpierw strip, potem replace."
+hint = "return plate.strip().upper().replace(\" \", \"-\") in ALLOWED"
+learned = "replace i zmiana formatu danych"
+lesson = "Kod był dobry, zmieniły się dane. To najczęstsza awaria w systemach z AI i integracjami. Sprowadź każdy wariant do jednej postaci, zanim porównasz."
+example = '''
+numer = "600 700 800"
+
+numer.replace(" ", "-")   # "600-700-800"
+numer.replace(" ", "")    # "600700800"'''
+csharp = '''
+number.Replace(" ", "-");
+
+// Tak samo: zamienia wszystkie wystąpienia
+// i oddaje nowy tekst.'''
+samples = 3
+
+[bins]
+open = "Otwarta"
+closed = "Zamknięta"
+
+[skills]
+python_idioms = 1

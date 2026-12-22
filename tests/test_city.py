@@ -64,6 +64,31 @@ def test_a_cassette_pays_once():
             city.cassette(number)
 
 
+def test_outages_wait_for_all_hacks_and_repair_the_players_own_code():
+    outages = city.load_outages()
+    first = next(iter(outages.values()))
+    assert city.view()["outage"] is None
+    for key, hack in HACKS.items():
+        city.deploy(key, hack.solution + "\n# mine\n")
+    broken = city.view()["outage"]
+    assert broken["id"] == first.id and broken["code"].endswith("# mine\n")
+    assert not city.deploy(first.id, broken["code"])["passed"]
+    assert city.deploy(first.id, first.solution)["coins"] == city.OUTAGE_PRIZE
+    later = next(o for o in outages.values() if o.hack != first.hack)
+    assert city.view()["outage"]["id"] == later.id
+    assert Game.load().city[first.hack].code == first.solution
+
+
+def test_every_outage_passes_the_quality_gate():
+    outages = city.load_outages()
+    assert {k: city.check_outage(o) for k, o in outages.items()} == dict.fromkeys(outages)
+
+
+def test_courier_keeps_the_best_streak():
+    assert [city.delivery(n)["coins"] for n in (0, 4, 1, 50)] == [20, 60, 30, 70]
+    assert city.view()["courier_best"] == 51
+
+
 def test_every_hack_and_cassette_has_a_place_on_the_map():
     script = (ROOT / "quest/web/city.js").read_text()
     assert script.count("{ phone: at(") == len(HACKS)

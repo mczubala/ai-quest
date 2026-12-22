@@ -33,7 +33,7 @@ const City = (() => {
     return "walk";
   }
   const map = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => kind(x, y)));
-  const gate = { x: 18, y: 10, open: 0, want: 0 };
+  const gate = { x: 18, y: 10, open: 0, shut: 0 };
   const tile = (x, y) => map[y]?.[x] ?? "water";
   const solid = (x, y) => ["water", "build"].includes(tile(x, y)) || (x === gate.x && between(y, 10, 11) && gate.open < .9);
 
@@ -42,20 +42,35 @@ const City = (() => {
   };
   // One phone and one device per hack, in the order of the hacks.
   const JOBS = [
-    { phone: at(11.5, 9.5), device: at(17.5, 9.5), spot: at(18.5, 11), name: "skrzynka bramy" },
-    { phone: at(25.5, 12.5), device: at(28.5, 9.5), spot: at(27, 11), name: "szafka świateł" },
-    { phone: at(35.5, 9.5), device: at(31.5, 14.5), spot: at(32, 11), name: "nadajnik dronów" },
+    { phone: at(11.5, 17.5), device: at(17.5, 9.5), spot: at(18.5, 11), name: "skrzynka bramy" },
+    { phone: at(4.5, 4.5), device: at(28.5, 9.5), spot: at(27, 11), name: "szafka świateł" },
+    { phone: at(4.5, 17.5), device: at(31.5, 14.5), spot: at(32, 11), name: "nadajnik dronów" },
   ];
   const TAPES = [[8.5, 6.5], [1.5, 1.5], [15.5, 2.5], [9.5, 14.5], [16.5, 19.5], [22.5, 1.5], [31.5, 6.5], [38.5, 4.5], [33.5, 15.5], [22.5, 19.5]].map(([x, y]) => at(x, y));
+  const POSTS = [at(9.5, 9.5), at(30.5, 9.5)];  // where courier runs start
+  const STOPS = [[4.5, 4.5], [11.5, 4.5], [4.5, 17.5], [11.5, 17.5], [14.5, 4.5], [14.5, 17.5], [16.5, 9.5], [22.5, 4.5], [25.5, 17.5], [28.5, 4.5], [35.5, 4.5], [28.5, 17.5], [35.5, 12.5], [24.5, 9.5]].map(([x, y]) => at(x, y));
+  const REPAIR = [at(6.5, 10.2), at(30, 9.8)];  // by the workshop and by the garage
+  // What deployed hacks do for you while you are chased.
+  const TOOLS = [
+    { name: "Brama", rest: 30, use() { gate.shut = clock + 8; CityAudio.gate(); return "Brama zamknięta na 8 s."; } },
+    { name: "Światła", rest: 30, use() { heat.dark = clock + 8; CityAudio.dark(); return "Dzielnica bez prądu na 8 s. Widzą Cię tylko z bliska."; } },
+    { name: "Dron", rest: 30, use() { const far = DRONES.map(d => d.c).sort((a, b) => dist(b, me) - dist(a, me))[0]; heat.decoy = { ...far, until: clock + 8 }; heat.flowAt = 0; CityAudio.decoy(); return "Dron podał im fałszywy adres. Masz 8 s."; } },
+  ];
+  // Where terminals stand, in the order of the folders in street/. Spare places are for tasks still to come.
+  const SPOTS = [[9.5, 12.5], [4.5, 14.5], [14.5, 7.5], [16.5, 12.5], [23.5, 12.5], [28.5, 12.5], [35.5, 7.5], [33.5, 17.5], [25.5, 7.5], [4.5, 7.5], [11.5, 14.5], [30.5, 4.5]].map(([x, y]) => at(x, y));
+  const SAYS = ["Szlaban na moście ma swoje humory.", "Dostawczak bez świateł skręcił pod KINO.", "BRAMA trzasnęła mi przed maską.", "W BARZE znowu ta sama zupa.", "Mokro mi w butach od rana.", "Coś lata nad parkiem i świeci.", "Oddałem klucze i nikt ich nie chciał.", "Pod bramą stoi ktoś w kapturze.", "Kaseta w magnetofonie gra od tyłu.", "Prąd wraca tylko nocą.", "Nie patrz w kamerę. Ona patrzy dłużej.", "ORA zna moje imię. Ja jej nie podawałem.", "Za bramy odpowiada teraz komputer.", "Hotel nie ma trzeciego piętra. Winda ma.", "Zgubiłem rękawiczkę koło banku.", "Ulewa zmyła numery z chodnika.", "Zakład zamknęli, a komin dymi.", "Autobus nie przyjechał od marca.", "Ktoś dzwoni z budki, w której nie ma nikogo.", "Sprzedałbym auto, ale samo wraca.", "Widziałem K. wczoraj. Albo rok temu.", "Zapal światło, zanim wejdziesz."];
   const CARS = [{ name: "Kombi K.", max: 430, acc: 430, color: "#c98a3a" }, { name: "Kurier", max: 490, acc: 520, color: "#7fb7ab" }, { name: "Widmo", max: 570, acc: 660, color: "#e4dcc8" }];
 
   // ---------- state ----------
-  let data = null, clock = 0, last = 0, looping = false, keys = new Set(), panel = false, talk = null, cine = null, answered = false, moved = false, busy = false, banner = null;
+  let street = null, tags = [], scriptAt = 0, data = null, clock = 0, last = 0, looping = false, keys = new Set(), panel = false, talk = null, cine = null, answered = false, moved = false, busy = false, banner = null, run = null, outageAt = null, outageOn = false, briefed = false, shake = 0, rage = 0, radioTip = true;
   const me = { x: 6.5 * T, y: 9.5 * T, a: 0, car: null, vx: 0, vy: 0 };
   const cam = { x: me.x, y: me.y, s: 1 };
-  const heat = { level: 0, lost: 0, held: 0, seen: 0, patrols: [], flow: null, flowAt: 0 };
-  let cars = [], traffic = [], peds = [], sparks = [];
+  const heat = { level: 0, lost: 0, held: 0, seen: 0, patrols: [], flow: null, flowAt: 0, dark: 0, decoy: null };
+  let cars = [], traffic = [], peds = [], sparks = [], skids = [], puffs = [];
+  const toolAt = [0, 0, 0];
   const done = i => !!data?.hacks[i]?.done;
+  const broken = () => outageOn && data?.outage ? data.hacks.findIndex(h => h.id === data.outage.hack) : -1;
+  const works = i => done(i) && broken() !== i;
   const current = () => data ? data.hacks.findIndex((h, i) => h.id === data.current && JOBS[i]) : -1;
 
   // ---------- movement ----------
@@ -74,9 +89,10 @@ const City = (() => {
   function drive(c, dt, gas, steer, hand) {
     const cos = Math.cos(c.a), sin = Math.sin(c.a);
     let f = c.vx * cos + c.vy * sin, s = -c.vx * sin + c.vy * cos;
-    f += gas * c.acc * (gas * f < 0 ? 2.2 : gas < 0 ? .6 : 1) * dt;
+    const power = c.hp === undefined || c.hp > 40 ? 1 : c.hp > 0 ? .7 : 0;
+    f += gas * power * c.acc * (gas * f < 0 ? 2.2 : gas < 0 ? .6 : 1) * dt;
     f *= Math.exp(-(gas ? .25 : .9) * dt - (hand ? 1.4 * dt : 0)); s *= Math.exp(-(hand ? 1.3 : 6.5) * dt);
-    f = clamp(f, -c.max * .4, c.max);
+    f = clamp(f, -c.max * .4, c.max * (power || .7));
     c.a += steer * (hand ? 3.6 : 2.9) * clamp(f / 190, -1, 1) * dt;
     c.vx = f * cos - s * sin; c.vy = f * sin + s * cos; c.f = f; c.slip = Math.abs(s);
     const steps = Math.ceil(Math.hypot(c.vx, c.vy) * dt / 20) || 1;
@@ -88,11 +104,21 @@ const City = (() => {
       if (!n) continue;
       c.x = p.x - ox; c.y = p.y - oy;
       const into = (c.vx || 0) * n.x + (c.vy || 0) * n.y;
-      if (into < 0) { c.vx -= into * 1.25 * n.x; c.vy -= into * 1.25 * n.y; if (into < -140) bump(p, -into); }
+      if (into < 0) { c.vx -= into * 1.25 * n.x; c.vy -= into * 1.25 * n.y; if (into < -140) bump(p, -into, c); }
     }
   }
-  function bump(p, force) {
-    if (force > 160 && clock - bumpAt > .25) { bumpAt = clock; Sound.play("wrong"); }
+  function bump(p, force, ...hit) {
+    const mine = hit.includes(me.car);
+    if (force > 150 && clock - bumpAt > .2 && dist(p, me) < 700) { bumpAt = clock; CityAudio.thud(mine ? force : force * .4); }
+    for (const c of hit) if (c && (c === me.car || c.patrol) && force > 170 && clock - (c.hurtAt || 0) > .3) {
+      c.hurtAt = clock; const before = c.hp; c.hp = Math.max(0, c.hp - (force - 90) * (c.patrol ? .09 : .04));
+      if (before > 0 && !c.hp) shout(c.patrol ? "Patrol rozbity." : "Silnik padł. Wysiądź i zabierz inne auto.", !!c.patrol);
+    }
+    if (mine) {
+      shake = Math.min(16, shake + force * .03);
+      const other = hit.find(c => c !== me.car && traffic.includes(c));
+      if (other && force > 200 && clock - (other.angry || -9) > 3) { other.angry = clock; CityAudio.honk(other, me); if (!heat.level && ++rage >= 3) { rage = 0; startChase(1); shout("Trzecia stłuczka. Ktoś wezwał patrol."); } }
+    }
     if (!calm) for (let i = 0; i < 7; i++) sparks.push({ x: p.x, y: p.y, vx: (hash(clock * 99 + i) - .5) * 300, vy: (hash(clock * 71 + i) - .5) * 300, t: .4 });
   }
   let bumpAt = 0;
@@ -103,7 +129,7 @@ const City = (() => {
       const nx = dx / d, ny = dy / d, gap = 42 - d;
       a.x -= nx * gap / 2; a.y -= ny * gap / 2; b.x += nx * gap / 2; b.y += ny * gap / 2;
       const rel = ((b.vx || 0) - (a.vx || 0)) * nx + ((b.vy || 0) - (a.vy || 0)) * ny;
-      if (rel < 0) { a.vx += rel * .6 * nx; a.vy += rel * .6 * ny; b.vx -= rel * .6 * nx; b.vy -= rel * .6 * ny; if (rel < -120) bump({ x: a.x + dx / 2, y: a.y + dy / 2 }, -rel); }
+      if (rel < 0) { a.vx += rel * .6 * nx; a.vy += rel * .6 * ny; b.vx -= rel * .6 * nx; b.vy -= rel * .6 * ny; if (rel < -120) bump({ x: a.x + dx / 2, y: a.y + dy / 2 }, -rel, a, b); }
       walls(a); walls(b);
     }
   }
@@ -121,11 +147,12 @@ const City = (() => {
     return { start: { x: p.x + x * 112 - y * off, y: p.y + y * 112 + x * off }, end: { x: q.x - x * 118 - y * off, y: q.y - y * 118 + x * off }, a: Math.atan2(y, x), axis: x ? "east" : "north" };
   }
   const same = (a, b) => a[0] === b[0] && a[1] === b[1];
-  const PAINT = ["#5d6f77", "#7a4b42", "#4f6656", "#8a8270", "#454f66", "#6d5a72"];
+  const PAINT = ["#5d6f77", "#7a4b42", "#4f6656", "#8a8270", "#454f66", "#6d5a72"], PAINT_NAME = ["blue", "red", "green", "beige", "navy", "purple"];
+  let made = 0;
   function spawnTraffic(far = false) {
     for (let tries = 0; tries < 40; tries++) {
       const from = [Math.floor(Math.random() * 4), Math.floor(Math.random() * 3)], opts = exits(from), to = opts[Math.floor(Math.random() * opts.length)], l = lane(from, to), k = Math.random();
-      const c = { x: l.start.x + (l.end.x - l.start.x) * k, y: l.start.y + (l.end.y - l.start.y) * k, a: l.a, vx: 0, vy: 0, v: 90, from, to, phase: 0, wait: 0, max: 440, acc: 440, name: "cudze auto", color: PAINT[Math.floor(Math.random() * PAINT.length)] };
+      const c = { x: l.start.x + (l.end.x - l.start.x) * k, y: l.start.y + (l.end.y - l.start.y) * k, a: l.a, vx: 0, vy: 0, v: 90, from, to, phase: 0, wait: 0, max: 440, acc: 440, hp: 70, id: ++made, plate: `WX-${1000 + (made * 373) % 9000}`, pace: .9 + hash(made) * .2, name: "cudze auto", color: PAINT[Math.floor(Math.random() * PAINT.length)] };
       if ((far && dist(c, me) < 900) || [...traffic, ...cars].some(o => dist(o, c) < 110)) continue;
       return c;
     }
@@ -137,7 +164,7 @@ const City = (() => {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
       const key = `${i},${j}`;
       if (i === 2 && j === 1) {  // this crossing runs the player's code
-        if (!done(1)) { lights[key] = "east"; continue; }
+        if (!works(1)) { lights[key] = "east"; continue; }
         const queue = axis => traffic.filter(c => same(c.to, [i, j]) && !c.phase && c.v < 25 && lane(c.from, c.to).axis === axis).length;
         lights[key] = queue("north") >= queue("east") ? "north" : "east";
         if (!queue("north") && !queue("east")) lights[key] = Math.floor(clock / 4) % 2 ? "north" : "east";
@@ -145,6 +172,7 @@ const City = (() => {
     }
   }
   function moveTraffic(c, dt, others) {
+    if (c.halt > clock) { c.v = Math.max(0, c.v - 420 * dt); c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt; walls(c); return; }
     const l = lane(c.from, c.to), goal = c.phase ? l.start : l.end;
     const red = !c.phase && lights[c.to.join()] !== l.axis && dist(c, goal) < 34;
     if (!red && dist(c, goal) < 28) {
@@ -156,7 +184,8 @@ const City = (() => {
     c.a += clamp(turn(c.a, want), -4 * dt, 4 * dt);
     const ahead = others.some(o => { if (o === c) return false; const d = dist(o, c); return d < 82 && Math.abs(turn(c.a, Math.atan2(o.y - c.y, o.x - c.x))) < .5; });
     const top = red || (ahead && c.wait < 5) ? 0 : c.phase ? 95 : 165;
-    c.wait = ahead && !red ? c.wait + dt : Math.max(0, c.wait - dt * 4);
+    const before = c.wait; c.wait = ahead && !red ? c.wait + dt : Math.max(0, c.wait - dt * 4);
+    if (before < 2 && c.wait >= 2) CityAudio.honk(c, me);
     c.v += clamp(top - c.v, -420 * dt, 170 * dt);
     c.vx *= Math.exp(-4 * dt); c.vy *= Math.exp(-4 * dt);  // what is left of a bump
     c.x += (Math.cos(c.a) * c.v + c.vx) * dt; c.y += (Math.sin(c.a) * c.v + c.vy) * dt; walls(c);
@@ -164,7 +193,7 @@ const City = (() => {
 
   // ---------- pursuit ----------
   function flowField() {
-    const dx = [1, -1, 0, 0], dy = [0, 0, 1, -1], d = new Int16Array(W * H).fill(-1), start = [Math.floor(me.x / T), Math.floor(me.y / T)], q = [start];
+    const dx = [1, -1, 0, 0], dy = [0, 0, 1, -1], d = new Int16Array(W * H).fill(-1), prey = heat.decoy || me, start = [Math.floor(prey.x / T), Math.floor(prey.y / T)], q = [start];
     d[start[1] * W + start[0]] = 0;
     for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; for (let k = 0; k < 4; k++) { const nx = x + dx[k], ny = y + dy[k]; if (nx < 0 || ny < 0 || nx >= W || ny >= H || solid(nx, ny) || d[ny * W + nx] >= 0) continue; d[ny * W + nx] = d[y * W + x] + 1; q.push([nx, ny]); } }
     return d;
@@ -178,20 +207,21 @@ const City = (() => {
     heat.level = clamp(level, 1, 3); heat.held = 0; heat.lost = -8; heat.flow = flowField();  // below zero: they are still on their way
     const spots = [];
     for (let y = 1; y < H; y++) for (let x = 1; x < W; x++) if (tile(x, y) === "road" && between(heat.flow[y * W + x], 13, 19)) spots.push([x, y]);
-    while (heat.patrols.length < heat.level && spots.length) { const [x, y] = spots.splice(Math.floor(Math.random() * spots.length), 1)[0]; heat.patrols.push({ x: x * T + 48, y: y * T + 48, a: Math.random() * TAU, vx: 0, vy: 0, max: 395, acc: 330, stuck: 0, back: 0, color: "#1a2233", patrol: true }); }
+    while (heat.patrols.length < heat.level && spots.length) { const [x, y] = spots.splice(Math.floor(Math.random() * spots.length), 1)[0]; heat.patrols.push({ x: x * T + 48, y: y * T + 48, a: Math.random() * TAU, vx: 0, vy: 0, id: ++made, max: 375, acc: 320, stuck: 0, back: 0, hp: 100, color: "#1a2233", patrol: true }); }
     Sound.play("boom");
   }
-  function endChase() { heat.level = 0; heat.patrols = []; heat.held = heat.seen = 0; }
+  function endChase() { heat.level = 0; heat.patrols = []; heat.held = heat.seen = heat.dark = 0; heat.decoy = null; }
   function movePatrol(p, dt) {
-    const near = dist(p, me) < 260 && clear(p, me); let goal = me;
+    if (p.hp <= 0) { drive(p, dt, 0, 0, true); return; }
+    const prey = heat.decoy || me, near = dist(p, prey) < 260 && clear(p, prey); let goal = prey;
     if (!near) {
       const x = Math.floor(p.x / T), y = Math.floor(p.y / T); let best = heat.flow[y * W + x] < 0 ? 999 : heat.flow[y * W + x];
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = heat.flow[(y + dy) * W + x + dx]; if (v >= 0 && v < best) { best = v; goal = { x: (x + dx) * T + 48, y: (y + dy) * T + 48 }; } }
     }
     const off = turn(p.a, Math.atan2(goal.y - p.y, goal.x - p.x));
     if (p.back > 0) { p.back -= dt; drive(p, dt, -1, -Math.sign(off), false); return; }
-    drive(p, dt, Math.abs(off) > 1.2 && p.f > 120 ? -.6 : near && dist(p, me) < 60 ? 0 : 1, clamp(off * 2.6, -1, 1), Math.abs(off) > 1);
-    p.stuck = Math.abs(p.f) < 25 && dist(p, me) > 70 ? p.stuck + dt : 0;
+    drive(p, dt, Math.abs(off) > 1.2 && p.f > 120 ? -.6 : near && dist(p, prey) < 60 ? 0 : 1, clamp(off * 2.6, -1, 1), Math.abs(off) > 1);
+    p.stuck = Math.abs(p.f) < 25 && dist(p, prey) > 70 ? p.stuck + dt : 0;
     if (p.stuck > .9) { p.stuck = 0; p.back = .7; }
   }
   const SIGHT = 165;
@@ -199,23 +229,24 @@ const City = (() => {
   function chase(dt) {
     for (const d of DRONES) { d.k += dt * .55; d.x = d.c.x + Math.cos(d.k) * 150; d.y = d.c.y + Math.sin(d.k) * 150; }
     if (!heat.level) {
-      const spotted = !done(2) && gate.open > .9 && DRONES.some(d => dist(d, me) < SIGHT);
+      const spotted = !works(2) && gate.open > .9 && DRONES.some(d => dist(d, me) < SIGHT);
       heat.seen = clamp(heat.seen + (spotted ? dt : -dt), 0, 2);
       if (heat.seen >= 1.5) { heat.seen = 0; startChase(1); shout("Dron wziął Cię za kogoś innego. Uciekaj."); }
       return;
     }
+    if (heat.decoy && clock > heat.decoy.until) heat.decoy = null;
     if (clock - heat.flowAt > .3) { heat.flow = flowField(); heat.flowAt = clock; }
     heat.patrols.forEach(p => movePatrol(p, dt));
-    const seen = heat.patrols.some(p => dist(p, me) < 500 && clear(p, me));
+    const range = clock < heat.dark ? 170 : heat.decoy ? 130 : 500, seen = heat.patrols.some(p => p.hp > 0 && dist(p, me) < range && clear(p, me));
     heat.lost = seen ? 0 : heat.lost + dt;
     if (heat.lost > need()) { endChase(); shout("Zgubieni. Możesz wracać do roboty.", true); Sound.play("power"); return; }
-    const speed = me.car ? Math.abs(me.car.f || 0) : 0, close = heat.patrols.some(p => dist(p, me) < 66);
+    const speed = me.car ? Math.abs(me.car.f || 0) : 0, close = heat.patrols.some(p => p.hp > 0 && dist(p, me) < 66);
     heat.held = close && speed < 60 ? heat.held + dt : Math.max(0, heat.held - dt * 2);
     if (heat.held > 1.4) caught();
   }
-  const need = () => done(2) ? 4 : 6;
+  const need = () => works(2) ? 4 : 6;
   async function caught() {
-    endChase(); me.car = null; Object.assign(me, at(6.5, 9.5)); parkMine(); keys.clear();
+    endChase(); run = null; me.car = null; Object.assign(me, at(6.5, 9.5)); parkMine(); keys.clear();
     try { const { coins } = await api("city-caught"); if (coins) { data.coins += coins; countTo(data.coins); } shout(`Złapali Cię. ${coins ? `Tracisz ${-coins} kWh i budzisz` : "Budzisz"} się pod Warsztatem.`); } catch (err) { shout(err.message); }
   }
 
@@ -223,7 +254,7 @@ const City = (() => {
   function parkMine() {
     const best = CARS[data.hacks.every(h => h.done) ? 2 : data.hacks.filter(h => h.done).length >= 2 ? 1 : 0];
     cars = cars.filter(c => !c.mine || c === me.car);
-    if (!cars.some(c => c.mine)) cars.push({ ...best, mine: true, x: 7.6 * T, y: 9.8 * T, a: Math.PI, vx: 0, vy: 0, f: 0 });
+    if (!cars.some(c => c.mine)) cars.push({ ...best, mine: true, hp: 100, x: 7.6 * T, y: 9.8 * T, a: Math.PI, vx: 0, vy: 0, f: 0 });
     return best;
   }
   function movePlayer(dt) {
@@ -242,20 +273,64 @@ const City = (() => {
     const near = p => dist(p, me) < 74, calmOnly = act => heat.level ? () => shout("Najpierw zgub pościg.") : act;
     if (job && !answered && near(job.phone)) return { text: "odbierz telefon", act: calmOnly(() => { answered = true; speak(data.hacks[i].call, "Głos w słuchawce"); }) };
     if (job && answered && near(job.device)) return { text: `podłącz się: ${job.name}`, act: calmOnly(() => openPanel(i)) };
+    const bad = broken();
+    if (bad >= 0 && near(JOBS[bad].device)) return { text: `napraw: ${JOBS[bad].name}`, act: calmOnly(() => { const open = () => openPanel(bad, data.outage); if (briefed) open(); else { briefed = true; speak(data.outage.call, "ORA", open); } }) };
     for (const [k, p] of Object.entries(DOORS)) if (near(p)) return { text: p.text, act: calmOnly(() => k === "bench" ? Bench.show() : $("go-hall").click()) };
+    const spot = street ? street.tasks.findIndex((_, k) => SPOTS[k] && near(SPOTS[k])) : -1;
+    if (spot >= 0) return { text: `terminal: ${street.tasks[spot].title}`, act: calmOnly(() => openStreet(street.tasks[spot], SPOTS[spot])) };
     const car = [...cars, ...traffic].filter(c => dist(c, me) < 72).sort((a, b) => dist(a, me) - dist(b, me))[0];
     if (car) return { text: car.mine ? `wsiądź: ${car.name}` : "zabierz auto", act: () => enter(car) };
+    if (!run && POSTS.some(near)) return { text: "weź kurs na czas", act: calmOnly(startRun) };
     const old = JOBS.findIndex((j, k) => done(k) && near(j.device));
     if (old >= 0) return { text: "obejrzyj swój kod", act: calmOnly(() => openPanel(old)) };
+    const someone = peds.find(p => dist(p, me) < 62);
+    if (someone) return { text: "zagadaj", act: () => { someone.talk = clock + 6; Sound.play("tick"); } };
     return null;
+  }
+  function useTool(i) {
+    if (!done(i)) return;
+    if (!heat.level) { shout("Haki działają tylko w pościgu."); return; }
+    if (!works(i) || clock < toolAt[i]) return;
+    toolAt[i] = clock + TOOLS[i].rest; shout(TOOLS[i].use(), true);
   }
   function enter(car) {
     if (traffic.includes(car)) { traffic.splice(traffic.indexOf(car), 1); cars.push(car); car.vx = Math.cos(car.a) * car.v; car.vy = Math.sin(car.a) * car.v; }
-    me.car = car; moved = false; Sound.play("power");
+    me.car = car; moved = false; Sound.play("power"); if (radioTip) { radioTip = false; shout("R zmienia stację w radiu.", true); }
   }
   function leave() {
     const c = me.car; me.car = null; c.vx = c.vy = c.f = 0;
     for (const side of [-1, 1]) for (const k of [40, 60]) { const p = { x: c.x + Math.sin(c.a) * k * side, y: c.y - Math.cos(c.a) * k * side }; if (!solid(Math.floor(p.x / T), Math.floor(p.y / T))) { me.x = p.x; me.y = p.y; pushOut(me, 13); return; } }
+  }
+  // ---------- the street as data ----------
+  const metres = p => Math.round(dist(p, me) / 20 * 10) / 10;
+  /** What the player's code sees: plain rows, taken at this very moment. */
+  function snapshot() {
+    const kph = c => { const v = c.v ?? Math.abs(c.f || 0); return v < 4 || c.halt > clock ? 0 : Math.round(v * .32 * (c.pace || 1) * 10) / 10; };
+    const row = c => ({ id: `car:${c.id}`, plate: c.patrol ? `PATROL-${c.id}` : c.plate, color: c.patrol ? "navy" : PAINT_NAME[PAINT.indexOf(c.color)], speed: kph(c), distance: metres(c), patrol: !!c.patrol });
+    const list = [...traffic, ...heat.patrols].map(row), pick = list.filter(c => !c.patrol).sort((a, b) => a.distance - b.distance);
+    return {
+      cars: list, people: peds.map(p => ({ id: `ped:${p.id}`, says: p.says, distance: metres(p) })),
+      cassettes: TAPES.map((p, i) => ({ id: `tape:${i}`, distance: metres(p) })).filter((_, i) => !data.cassettes.includes(i)),
+      replies: [["honk", pick[0]], ["open_vault", pick[1]], ["stop", pick[2]]].filter(([, c]) => c).map(([tool, c]) => JSON.stringify({ tool, plate: c.plate })),
+    };
+  }
+  const things = { car: id => [...traffic, ...heat.patrols].find(c => c.id === id), ped: id => peds.find(p => p.id === id), tape: id => TAPES[id] };
+  function carryOut(actions) {
+    let honks = 0;
+    for (const [tool, name] of actions) {
+      const [kind, id] = name.split(":"), it = things[kind]?.(Number(id));
+      if (!it) continue;
+      if (tool === "stop") { if (kind === "car" && !it.patrol) it.halt = clock + 9; }
+      else if (tool === "honk") { if (kind === "car") { it.flash = clock + 2.5; if (honks++ < 4) CityAudio.honk(it, me); } }
+      else if (kind === "ped") it.talk = clock + 12;
+      tags = tags.filter(t => t.it !== it); tags.push({ it, until: clock + (tool === "mark" ? 14 : 5), hue: tool === "stop" ? C.signal : tool === "honk" ? C.sodium : C.trace });
+    }
+  }
+  async function runScript() {
+    if (!street?.tasks[0]?.done) { shout("Własny skrypt odblokuje pierwszy terminal."); return; }
+    if (clock < scriptAt) { shout(`Skrypt odpoczywa jeszcze ${Math.ceil(scriptAt - clock)} s.`); return; }
+    scriptAt = clock + 12;
+    try { const r = await api("street-script", { code: street.script, world: snapshot() }); if (r.error) shout(`Skrypt padł. ${where(r.error)}`); else { carryOut(r.actions); shout(`Skrypt: ${r.actions.length} akcji.`, true); Sound.play("power"); } } catch (err) { shout(err.message); }
   }
   function pickTapes() {
     TAPES.forEach((p, i) => {
@@ -274,17 +349,73 @@ const City = (() => {
     else { p.a = Math.atan2(goal.y - p.y, goal.x - p.x); p.x += Math.cos(p.a) * 48 * dt; p.y += Math.sin(p.a) * 48 * dt; p.pace += dt * 6; if (dist(p, goal) < 12) p.i = (p.i + p.dir + 4) % 4; }
     pushOut(p, 10);
   }
+  function moveGate(dt) {
+    const faulty = broken() === 0 && Math.floor(clock / 3) % 2, want = done(0) && clock >= gate.shut && !faulty;
+    const under = c => Math.abs(c.x - 18.5 * T) < 84 && Math.abs(c.y - 11 * T) < 110;  // never shuts on a car
+    if (want) gate.open = Math.min(1, gate.open + dt * .8);
+    else if (!done(0)) gate.open = 0;
+    else if (![me, ...cars, ...traffic, ...heat.patrols].some(under)) gate.open = Math.max(0, gate.open - dt * 5);
+  }
+  /** Rubber on the road, smoke from the tyres and from a dying engine. */
+  function traces(dt) {
+    for (const c of [me.car, ...heat.patrols]) {
+      if (!c) continue;
+      const slide = c.slip > 75, back = [-1, 1].map(k => ({ x: c.x - Math.cos(c.a) * 18 - Math.sin(c.a) * 12 * k, y: c.y - Math.sin(c.a) * 18 + Math.cos(c.a) * 12 * k }));
+      if (slide && c.trail) back.forEach((p, i) => skids.push({ x: c.trail[i].x, y: c.trail[i].y, x2: p.x, y2: p.y, t: clock }));
+      c.trail = slide ? back : null;
+      if (!calm && slide && Math.random() < dt * 40) puffs.push({ ...back[Math.random() < .5 ? 0 : 1], r: 8, t: .8, c: "190,200,195" });
+      if (c.hp < 45 && Math.random() < dt * (c.hp > 0 ? 14 : 26)) puffs.push({ x: c.x + Math.cos(c.a) * 20, y: c.y + Math.sin(c.a) * 20, r: 7, t: 1.4, c: c.hp > 0 ? "120,125,122" : "60,55,52" });
+    }
+    if (skids.length > 1400) skids.splice(0, skids.length - 1400);
+    skids = skids.filter(s => clock - s.t < 30); puffs = puffs.filter(p => (p.t -= dt) > 0); puffs.forEach(p => { p.r += dt * 26; p.y -= dt * 14; });
+    shake *= Math.exp(-7 * dt); rage = Math.max(0, rage - dt / 25);
+  }
+  function repair() {
+    const c = me.car; if (!c || c.hp >= 100 || Math.abs(c.f || 0) > 70 || heat.level || !REPAIR.some(p => dist(p, c) < 120)) return;
+    c.hp = 100; Sound.play("power"); shout("Auto jak nowe.", true);
+  }
+
+  // ---------- courier runs ----------
+  function nextStop(streak) {
+    const flow = flowField(), far = STOPS.map(p => ({ p, d: flow[Math.floor(p.y / T) * W + Math.floor(p.x / T)] })).filter(s => s.d >= 13);
+    if (!far.length) return null;
+    const { p, d } = far[Math.floor(Math.random() * far.length)];
+    return { to: p, until: clock + 5 + d * T / 270 * Math.max(.65, 1 - .05 * streak), streak };
+  }
+  function startRun() {
+    run = nextStop(0); if (!run) { shout("Nie ma dokąd jechać. Droga jest zamknięta."); return; }
+    Sound.play("power"); shout(me.car ? "Paczka w aucie. Jedź." : "Masz paczkę. Bierz auto i jedź.", true);
+  }
+  function courier() {
+    if (!run) return;
+    if (clock > run.until) { shout(`Za późno. ${run.streak ? `Seria kończy się na ${run.streak}.` : "Paczka przepadła."}`); run = null; Sound.play("wrong"); return; }
+    if (dist(run.to, me) > 115 || (me.car && Math.abs(me.car.f || 0) > 330)) return;
+    const streak = run.streak; Sound.play("hit", streak + 1);
+    api("city-delivery", { streak }).then(r => { data.coins += r.coins; data.courier_best = r.best; countTo(data.coins); }).catch(() => {});
+    run = nextStop(streak + 1);
+    if (run && streak + 1 >= 3 && !heat.level) { startChase(Math.min(3, streak - 1)); shout(`Kurs ${streak + 2}. Ta paczka jest trefna i ktoś o niej wie.`); }
+    else shout(`Dowiezione. Zyskujesz ${20 + 10 * Math.min(streak, 5)} kWh. Kolejna paczka czeka w aucie.`, true);
+  }
+
+  // ---------- outages ----------
+  function outages() {
+    if (!data.outage || outageOn || heat.level || run) return;
+    outageAt ??= clock + 40;
+    if (clock > outageAt) { outageOn = true; briefed = false; outageAt = null; CityAudio.alarm(); shout(`Awaria: ${data.outage.title}. Twój kod dostał nowe dane.`); }
+  }
+
   function step(dt) {
     clock += dt;
     if (!data) return;
-    gate.want = done(0) ? 1 : 0; gate.open = clamp(gate.open + (gate.want ? dt * .8 : -1), 0, 1);
+    moveGate(dt);
     if (clock - lightAt > 1.5) { lightAt = clock; switchLights(); }
     const paused = panel || talk || cine, others = [...traffic, ...cars, ...heat.patrols, ...(me.car ? [] : [me])];
     traffic.forEach(c => moveTraffic(c, dt, others));
     traffic = traffic.filter(c => c.wait < 9 || dist(c, me) < 1000);
     if (traffic.length < 17) { const c = spawnTraffic(clock > 1); if (c) traffic.push(c); }
     peds.forEach(p => movePed(p, dt));
-    if (!paused) { movePlayer(dt); chase(dt); pickTapes(); }
+    if (!paused) { movePlayer(dt); chase(dt); pickTapes(); repair(); courier(); outages(); }
+    traces(dt);
     cars.forEach(c => { if (c !== me.car && (c.vx || c.vy)) drive(c, dt, 0, 0, true); });
     collide([...cars, ...traffic, ...heat.patrols]);
     if (me.car) { me.x = me.car.x; me.y = me.car.y; }
@@ -293,7 +424,7 @@ const City = (() => {
     if (banner && clock > banner.until) banner = null;
     const speed = me.car ? Math.hypot(me.car.vx, me.car.vy) : 0;
     const aim = cine || (panel ? panel.spot : { x: me.x + (me.car?.vx || 0) * .35, y: me.y + (me.car?.vy || 0) * .35 }), k = 1 - Math.exp(-(cine || panel ? 3 : 6) * dt);
-    cam.x += (aim.x - cam.x) * k; cam.y += (aim.y - cam.y) * k; cam.s += ((panel ? .8 : 1.12 - .3 * speed / 570) - cam.s) * (1 - Math.exp(-2 * dt));
+    cam.x += (aim.x - cam.x) * k; cam.y += (aim.y - cam.y) * k; cam.s += ((panel ? panel.street ? .62 : .8 : 1.12 - .3 * speed / 570) - cam.s) * (1 - Math.exp(-2 * dt));
   }
 
   // ---------- drawing ----------
@@ -350,9 +481,12 @@ const City = (() => {
     g.fillStyle = c.color; g.beginPath(); g.roundRect(-30, -14, 60, 28, 8); g.fill();
     g.fillStyle = "#0008"; g.beginPath(); g.roundRect(-16, -12, 32, 24, 5); g.fill();
     g.fillStyle = c.color; g.globalAlpha = .85; g.fillRect(-9, -10, 16, 20); g.globalAlpha = 1;
+    if (c.flash > clock && Math.floor(clock * 8) % 2) { g.fillStyle = "#ffd58a"; g.beginPath(); g.arc(30, 0, 16, 0, TAU); g.fill(); }
     g.fillStyle = "#fff1c9"; g.fillRect(26, -12, 4, 7); g.fillRect(26, 5, 4, 7);
     g.fillStyle = "#ff4a35"; g.fillRect(-30, -12, 4, 6); g.fillRect(-30, 6, 4, 6);
-    if (c.patrol) { const f = Math.floor(clock * 7) % 2; g.fillStyle = f ? C.signal : "#38504a"; g.fillRect(-4, -11, 7, 10); g.fillStyle = f ? "#38504a" : "#6fd3ff"; g.fillRect(-4, 1, 7, 10); }
+    if (c.hp < 70) { g.strokeStyle = "#0b100e99"; g.lineWidth = 2; g.beginPath(); g.moveTo(14, -13); g.lineTo(20, -3); g.lineTo(13, 4); g.moveTo(-24, 12); g.lineTo(-14, 6); g.stroke(); }
+    if (c.hp < 40) { g.fillStyle = "#0b100ecc"; g.fillRect(19, -13, 11, 13); }
+    if (c.patrol && c.hp > 0) { const f = Math.floor(clock * 7) % 2; g.fillStyle = f ? C.signal : "#38504a"; g.fillRect(-4, -11, 7, 10); g.fillStyle = f ? "#38504a" : "#6fd3ff"; g.fillRect(-4, 1, 7, 10); }
     g.restore();
   }
   function beam(c, len = 230) {
@@ -374,11 +508,21 @@ const City = (() => {
   function drawDevices() {
     JOBS.forEach((j, i) => {
       g.fillStyle = "#0b1210"; g.fillRect(j.phone.x - 17, j.phone.y - 17, 34, 34); g.fillStyle = "#2f4b43"; g.fillRect(j.phone.x - 13, j.phone.y - 13, 26, 26); g.fillStyle = C.sodium; g.fillRect(j.phone.x - 8, j.phone.y - 3, 16, 6);
-      g.fillStyle = "#0b1210"; g.fillRect(j.device.x - 20, j.device.y - 14, 40, 28); g.fillStyle = "#3d5249"; g.fillRect(j.device.x - 16, j.device.y - 10, 32, 20); g.fillStyle = done(i) ? C.ok : C.signal; g.fillRect(j.device.x + 6, j.device.y - 5, 7, 10);
+      g.fillStyle = "#0b1210"; g.fillRect(j.device.x - 20, j.device.y - 14, 40, 28); g.fillStyle = "#3d5249"; g.fillRect(j.device.x - 16, j.device.y - 10, 32, 20); g.fillStyle = works(i) ? C.ok : C.signal; g.fillRect(j.device.x + 6, j.device.y - 5, 7, 10);
     });
     const goal = objective(); if (goal?.p) marker(goal.p, C.sodium);
     for (const [k, p] of Object.entries(DOORS)) marker(p, k === "bench" ? C.sodium : C.trace);
+    for (const p of POSTS) { g.fillStyle = "#0b1210"; g.fillRect(p.x - 17, p.y - 15, 34, 30); g.fillStyle = "#a9854f"; g.fillRect(p.x - 13, p.y - 11, 26, 22); g.fillStyle = "#e9dfc7"; g.fillRect(p.x - 3, p.y - 11, 6, 22); if (!run) { g.font = `700 22px ${SIGN}`; g.textAlign = "center"; g.fillStyle = C.paper; g.fillText("KURIER", p.x, p.y - 30); } }
+    street?.tasks.forEach((t, i) => { const p = SPOTS[i]; if (!p) return; g.fillStyle = "#0b1210"; g.fillRect(p.x - 19, p.y - 16, 38, 32); g.fillStyle = t.done ? "#2f4b43" : C.trace; g.fillRect(p.x - 15, p.y - 12, 30, 20); g.fillStyle = "#0b1210"; g.fillRect(p.x - 11, p.y - 7, 12, 3); g.fillRect(p.x - 11, p.y - 1, 19, 3); if (!t.done) { g.font = `700 22px ${SIGN}`; g.textAlign = "center"; g.fillStyle = C.trace; g.fillText("TERMINAL", p.x, p.y - 30); } });
     TAPES.forEach((p, i) => { if (data.cassettes.includes(i)) return; g.fillStyle = "#0b1210"; g.fillRect(p.x - 15, p.y - 10, 30, 20); g.fillStyle = C.trace; g.fillRect(p.x - 12, p.y - 7, 24, 14); g.fillStyle = "#0b1210"; for (const d of [-5, 5]) { g.beginPath(); g.arc(p.x + d, p.y, 3, 0, TAU); g.fill(); } });
+  }
+  function drawTags() {
+    tags = tags.filter(t => t.until > clock);
+    for (const t of tags) { g.strokeStyle = t.hue; g.lineWidth = 5; g.beginPath(); g.arc(t.it.x, t.it.y, 44 + (calm ? 0 : Math.sin(clock * 7) * 5), 0, TAU); g.stroke(); }
+    for (const p of peds) if (p.talk > clock) {
+      g.font = "600 19px 'Avenir Next', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(p.says).width + 22;
+      g.fillStyle = "#e9dfc7"; g.fillRect(p.x - w / 2, p.y - 62, w, 32); g.fillStyle = "#262a22"; g.fillText(p.says, p.x, p.y - 45);
+    }
   }
   function drawGate() {
     const x = 18.5 * T, len = T * (1 - gate.open);
@@ -394,7 +538,7 @@ const City = (() => {
   function drawDrones() {
     if (gate.open < .9) return;
     for (const d of DRONES) {
-      const tame = done(2), [x, y] = lift(d.x, d.y, 1.2), hot = !tame && dist(d, me) < SIGHT;
+      const tame = works(2), [x, y] = lift(d.x, d.y, 1.2), hot = !tame && dist(d, me) < SIGHT;
       g.globalCompositeOperation = "lighter"; glow(g, d.x, d.y, SIGHT, tame ? "120,214,201" : "255,90,70", hot ? .5 : .28); g.globalCompositeOperation = "source-over";
       g.strokeStyle = tame ? "#8fd6c966" : "#ff6a5299"; g.lineWidth = 3; g.beginPath(); g.arc(d.x, d.y, SIGHT - 2, 0, TAU); g.stroke();
       g.strokeStyle = "#0b1210"; g.lineWidth = 7; g.beginPath(); g.moveTo(x - 17, y - 17); g.lineTo(x + 17, y + 17); g.moveTo(x + 17, y - 17); g.lineTo(x - 17, y + 17); g.stroke();
@@ -402,9 +546,11 @@ const City = (() => {
     }
   }
   function objective() {
-    const i = current();
-    if (heat.level) return { text: `Zgub pościg. ${heat.lost > .4 ? `Nie widzą Cię jeszcze ${Math.ceil(need() - heat.lost)} s i odpuszczą.` : "Widzą Cię. Zniknij za budynkami."}` };
-    if (i < 0) return { text: "Dzielnica działa na Twoim kodzie. Wpadnij do Warsztatu albo zbierz resztę kaset." };
+    const i = current(), bad = broken(), left = run ? Math.max(0, Math.ceil(run.until - clock)) : 0;
+    if (run) return { p: run.to, label: `${left} s`, text: `Kurs ${run.streak + 1}: zostało ${left} s.${heat.level ? " Patrol siedzi Ci na ogonie." : ""}` };
+    if (heat.level) return { text: `Zgub pościg. ${heat.lost > .4 ? `Nie widzą Cię. Jeszcze ${Math.ceil(need() - heat.lost)} s i odpuszczą.` : heat.lost < 0 ? "Już jadą. Uciekaj." : "Widzą Cię. Zniknij za budynkami."}` };
+    if (bad >= 0) return { p: JOBS[bad].device, label: `awaria: ${JOBS[bad].name}`, text: `Awaria: ${data.outage.title}. Jedź do urządzenia: ${JOBS[bad].name}.` };
+    if (i < 0) return { text: `Dzielnica działa na Twoim kodzie. Weź kurs${data.courier_best ? ` (rekord serii: ${data.courier_best})` : ""} albo wpadnij do Warsztatu.` };
     return answered ? { p: JOBS[i].device, label: JOBS[i].name, text: `Znajdź: ${JOBS[i].name}.` } : { p: JOBS[i].phone, label: "dzwoni telefon", text: "Dzwoni telefon. Odbierz." };
   }
   function draw() {
@@ -414,20 +560,25 @@ const City = (() => {
     ground || paintGround();
     const free = panel ? Math.max(280, w - $("c-panel").offsetWidth) : w, s = cam.s * Math.max(w / 1500, h / 900), px = free / 2, py = h / 2;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = "#081218"; g.fillRect(0, 0, w, h);
-    g.translate(px, py); g.scale(s, s); g.translate(-cam.x, -cam.y);
+    const jolt = calm ? 0 : shake; g.translate(px + Math.sin(clock * 91) * jolt, py + Math.cos(clock * 77) * jolt); g.scale(s, s); g.translate(-cam.x, -cam.y);
     g.drawImage(ground, 0, 0);
     if (!data) return;
+    g.lineWidth = 6; g.strokeStyle = "#070b0a"; for (const s of skids) { g.globalAlpha = .5 * (1 - (clock - s.t) / 30); g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x2, s.y2); g.stroke(); } g.globalAlpha = 1;
+    const dark = clock < heat.dark; if (dark) { g.fillStyle = "rgba(3,7,9,.78)"; g.fillRect(cam.x - 2000, cam.y - 2000, 4000, 4000); }
     drawGate(); drawDevices();
     peds.forEach(p => drawPerson(p, p.color));
     const all = [...cars, ...traffic, ...heat.patrols];
     g.globalCompositeOperation = "lighter"; for (const c of all) if (c.v > 5 || c.patrol || c === me.car) beam(c, c === me.car ? 300 : 200); g.globalCompositeOperation = "source-over";
     all.forEach(drawCar); if (!me.car) { drawPerson(me, C.sodium); g.strokeStyle = "#ffb04a88"; g.lineWidth = 2; g.beginPath(); g.arc(me.x, me.y, 20, 0, TAU); g.stroke(); }
     g.fillStyle = "#ffd58a"; sparks.forEach(p => g.fillRect(p.x, p.y, 4, 4));
-    drawLights();
+    for (const p of puffs) { g.fillStyle = `rgba(${p.c},${Math.min(.35, p.t * .4)})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); }
+    if (!dark) drawLights();
     if (heat.patrols.length) { g.globalCompositeOperation = "lighter"; heat.patrols.forEach(p => glow(g, p.x, p.y, 170, Math.floor(clock * 7) % 2 ? "255,80,60" : "80,170,255", .35)); g.globalCompositeOperation = "source-over"; }
     const mid = b => Math.hypot(b.x + b.w / 2 - cam.x, b.y + b.h / 2 - cam.y);
     [...buildings].sort((a, b) => mid(b) - mid(a)).forEach(drawBuilding);
-    drawDrones(); const goal = objective(); if (goal?.p && !panel) sign(goal.p, C.sodium, goal.label);
+    if (dark) { g.fillStyle = "rgba(3,7,9,.5)"; buildings.forEach(b => { const a = lift(b.x, b.y, b.z), z = lift(b.x + b.w, b.y + b.h, b.z); g.fillRect(a[0], a[1], z[0] - a[0], z[1] - a[1]); }); }
+    if (heat.decoy) marker(heat.decoy, C.trace);
+    drawTags(); drawDrones(); const goal = objective(); if (goal?.p && !panel) sign(goal.p, C.sodium, goal.label);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!calm) { g.strokeStyle = "#a9c9cf26"; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 90; i++) { const x = (hash(i) * w * 1.2 - clock * 60 + i * w) % w, y = (hash(i + 200) * h + clock * (700 + 200 * hash(i + 7))) % h; g.moveTo(x, y); g.lineTo(x - 3, y + 17); } g.stroke(); }
     if (!panel && !cine) { arrow(px, py, s, w, h); radar(w, h); }
@@ -443,7 +594,7 @@ const City = (() => {
     g.fillStyle = "#0b1210e6"; g.fillRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = tile(x, y); g.fillStyle = { road: "#52645c", water: "#0e2430", build: "#24332e", park: "#25422f", walk: "#1a2521" }[t]; g.fillRect(x0 + x * k, y0 + y * k, k + .4, k + .4); }
     if (gate.open < .9) { g.fillStyle = C.signal; g.fillRect(x0 + 18 * k, y0 + 10 * k, k, 2 * k); }
-    dot(DOORS.bench, C.paper, 2.5); dot(DOORS.hall, C.trace, 2.5); const goal = objective()?.p; if (goal && Math.floor(clock * 3) % 2) dot(goal, C.sodium, 5);
+    POSTS.forEach(p => dot(p, "#a9854f", 2.5)); street?.tasks.forEach((t, i) => { if (!t.done && SPOTS[i]) dot(SPOTS[i], C.trace, 2.5); }); tags.forEach(t => dot(t.it, t.hue, 4.5)); if (heat.decoy) dot(heat.decoy, C.trace, 5); dot(DOORS.bench, C.paper, 2.5); dot(DOORS.hall, C.trace, 2.5); const goal = objective()?.p; if (goal && Math.floor(clock * 3) % 2) dot(goal, C.sodium, 5);
     heat.patrols.forEach(p => dot(p, C.signal)); dot(me, "#fff");
   }
 
@@ -455,6 +606,9 @@ const City = (() => {
     const free = !panel && !talk && !cine;
     put("c-goal", free ? objective().text : ""); put("c-banner", banner && !talk ? banner.text : "");
     put("c-heat", heat.level ? `Pościg ${"■".repeat(heat.level)}${"□".repeat(3 - heat.level)}` : "");
+    const tools = heat.level ? TOOLS.map((x, i) => !done(i) ? "" : `${i + 1} ${x.name}${!works(i) ? " (awaria)" : clock < toolAt[i] ? ` (${Math.ceil(toolAt[i] - clock)} s)` : ""}`).filter(Boolean) : [], hp = me.car?.hp;
+    if (street?.tasks[0]?.done && (heat.level || run)) tools.push(`F skrypt${clock < scriptAt ? ` (${Math.ceil(scriptAt - clock)} s)` : ""}`);
+    put("c-tools", free ? [...tools, hp < 100 ? `Auto ${Math.round(hp)}%${hp < 60 && !heat.level ? ", napraw pod Warsztatem albo Serwisem" : ""}` : ""].filter(Boolean).join("   ") : "");
     const o = option(); put("c-prompt", o ? `E: ${o.text}` : free && !moved ? (me.car ? "WASD albo strzałki: jazda. Spacja: hamulec ręczny." : "WASD albo strzałki: ruch.") : "");
   }
   function speak(lines, who, then = null) { talk = { lines, i: 0, who, then }; keys.clear(); drawTalk(); }
@@ -468,35 +622,72 @@ const City = (() => {
   function note() { $("c-explain").textContent = explainLine(box.value.split("\n")[box.value.slice(0, box.selectionStart).split("\n").length - 1]) || "Kliknij linię kodu, a powiem, co robi."; }
   box.addEventListener("input", () => { wrongLine = null; paint(); note(); }); box.addEventListener("scroll", paint);
   document.addEventListener("selectionchange", () => { if (document.activeElement === box) note(); });
-  editorKeys(box, () => test());
-  function tab(name) { document.querySelectorAll("[data-ctab]").forEach(b => b.classList.toggle("on", b.dataset.ctab === name)); $("c-example").textContent = data.hacks[panel.i][name].trim(); }
+  editorKeys(box, () => panel.street ? tryStreet() : test());
+  function tab(name) { document.querySelectorAll("[data-ctab]").forEach(b => b.classList.toggle("on", b.dataset.ctab === name)); $("c-example").textContent = name === "data" ? sample() : panel.h[name].trim(); }
   document.querySelectorAll("[data-ctab]").forEach(b => { b.onclick = () => tab(b.dataset.ctab); });
-  function openPanel(i) {
-    const h = data.hacks[i], fresh = $("c-panel").dataset.hack !== h.id; panel = { i, spot: JOBS[i].spot }; keys.clear();
+  function openPanel(i, h = data.hacks[i]) {
+    const fresh = $("c-panel").dataset.hack !== h.id; panel = { i, h, spot: JOBS[i].spot }; keys.clear();
+    $("c-data").hidden = true; $("c-test").textContent = "Testuj"; $("c-test").classList.remove("go");
     $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = `Nowe: ${h.learned}`; $("c-lesson").textContent = h.lesson; tab("example");
     $("c-deploy").hidden = $("c-hint").hidden = h.done; if (fresh) { $("c-panel").dataset.hack = h.id; $("c-cases").replaceChildren(); wrongLine = null; hints = 0; $("c-hint").textContent = "Podpowiedź"; tell(h.done ? "" : "Test pokazuje tylko kilka przypadków. Na produkcji jest ich więcej, a nieudane wdrożenie ściąga pościg."); }
     box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
   }
-  function closePanel() { if (!panel) return; data.hacks[panel.i].code = box.value; panel = false; $("c-panel").hidden = true; canvas.focus({ preventScroll: true }); }
+  /** A street row the way Python would print it. */
+  const py = v => typeof v === "boolean" ? (v ? "True" : "False") : typeof v === "string" ? (v.includes('"') ? `'${v}'` : `"${v}"`) : typeof v === "object" ? `{${Object.entries(v).map(([k, x]) => `"${k}": ${py(x)}`).join(", ")}}` : String(v);
+  const HELP = { mark: "mark(x)            zaznacza na mapie", honk: "honk(x)            auto trąbi", stop: "stop(x)            auto staje na 9 s", similar: "similar(a, b)      podobieństwo znaczeń, 0 do 1", find: "find(plate)        auto o tej tablicy" };
+  function sample() {
+    const w = snapshot(), needs = panel.h.done === undefined ? street.tools : [...new Set(["mark", "honk", ...street.tools, ...(panel.h.unlocks ? [panel.h.unlocks] : []), ...Object.keys(HELP).filter(k => panel.h.code.includes(k))])];
+    return `${panel.h.data.map(k => `${k}[0]   # z ${w[k].length}\n${w[k][0] === undefined ? "pusto" : py(w[k][0])}`).join("\n\n")}\n\n${needs.map(k => HELP[k]).filter(Boolean).join("\n")}`;
+  }
+  function openStreet(task, spot) {
+    const h = task || { id: "script", title: "Konsola", goal: "Napisz skrypt na to, co dzieje się na ulicy. F odpala go w biegu, w aucie i w pościgu, co 12 s.", learned: "Twój skrypt", lesson: "Listy są świeże przy każdym uruchomieniu. Ostatnia linia bez przypisania wypisuje wynik, jak w REPL. Kolejne terminale dodają nowe funkcje.", example: "stop([c for c in cars if c[\"distance\"] < 30])   # pusta droga\nmark(cassettes)                                  # gdzie są kasety\nlen([c for c in cars if c[\"patrol\"]])            # ile patroli", csharp: "foreach (var c in cars.Where(c => c.Distance < 30))\n    Stop(c);", data: ["cars", "people", "cassettes"], code: street.script };
+    panel = { h, spot, street: true }; keys.clear(); hints = 0; wrongLine = null; $("c-panel").dataset.hack = h.id; $("c-cases").replaceChildren();
+    $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = task ? `Nowe: ${h.learned}` : h.learned; $("c-lesson").textContent = h.lesson; $("c-data").hidden = false; tab("data");
+    $("c-test").textContent = "Uruchom"; $("c-test").classList.add("go"); $("c-deploy").hidden = true; $("c-hint").hidden = !task || h.done; $("c-hint").textContent = "Podpowiedź"; tell("");
+    box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
+  }
+  async function tryStreet() {
+    if (busy) return; lock(true);
+    const { h } = panel, code = box.value, world = snapshot(), task = h.id !== "script";
+    try {
+      const r = await api(task ? "street-task" : "street-script", task ? { task: h.id, code, world } : { code, world }); if (!panel) return;
+      wrongLine = r.error?.line ?? null; paint(); if (!r.error) carryOut(r.actions);
+      $("c-cases").replaceChildren(...[r.printed && r.printed.trim(), r.value].filter(Boolean).map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
+      if (r.error) { tell(task ? await help(where(r.error)) : where(r.error)); Sound.play("wrong"); return; }
+      if (!task) { street.script = code; tell(`Wykonano: ${r.actions.length}. Skrypt zapisany pod F.`); Sound.play("hit"); return; }
+      if (!r.passed) { tell(await help(r.verdict)); Sound.play("wrong"); return; }
+      Sound.play("win"); const first = !h.done; h.done = true; h.code = code; closePanel(); street = await api("street"); if (r.coins) { data.coins += r.coins; countTo(data.coins); }
+      if (first) speak([`${r.coins ? `Zyskujesz ${r.coins} kWh. ` : ""}${h.unlocks ? `Od teraz ${h.unlocks} działa też w Twoich skryptach.` : "Popatrz na mapę: Twój kod właśnie to zaznaczył."}`, ...(street.tasks[0].id === h.id ? ["Masz konsolę. Q otwiera ją wszędzie, a F odpala zapisany skrypt, nawet w pościgu."] : [])], "Terminal");
+    } catch (err) { tell(err.message); } finally { lock(false); }
+  }
+  function closePanel() { if (!panel) return; panel.h.code = box.value; panel = false; $("c-panel").hidden = true; canvas.focus({ preventScroll: true }); }
   function tell(text) { $("c-say").hidden = !text; $("c-say").textContent = text; }
   function cases(report) {
-    const names = data.hacks[panel.i].bins;
+    const names = panel.h.bins;
     $("c-cases").replaceChildren(...report.cases.map(c => { const li = document.createElement("li"); li.className = c.ok ? "ok" : "bad"; li.textContent = `${c.label}: ${names[c.bin] || c.note}${c.ok ? "" : `, a powinno być: ${names[c.expected]}`}`; return li; }));
     wrongLine = report.error?.line ?? null; paint(); if (report.printed) { const li = document.createElement("li"); li.textContent = `print: ${report.printed.trim()}`; $("c-cases").append(li); }
   }
   const where = e => `${e.line ? `Linia ${e.line}. ` : ""}${e.text}`;
   function lock(on) { busy = on; $("c-test").disabled = $("c-deploy").disabled = on; }
+  /** What to say after a failed try. Help comes by itself: the idea after two tries, the exact line after four. Both are free. */
+  async function help(text) {
+    const { h, street: here } = panel;
+    if (h.last === box.value) return `${text}\nKod jest taki sam jak przy poprzedniej próbie.${h.tip ? ` ${h.tip}` : ""}`;
+    h.last = box.value; h.tries = (h.tries || 0) + 1;
+    if (h.tries >= 2) h.tip = (await api(here ? "street-hint" : "city-hint", { [here ? "task" : "hack"]: h.id, number: h.tries >= 4 ? 1 : 0 })).hint;
+    return h.tip ? `${text}\n${h.tries >= 4 ? "Spróbuj tak: " : "Wskazówka: "}${h.tip}` : text;
+  }
   async function test() {
     if (busy) return; lock(true);
     try {
-      const r = await api("city-test", { hack: data.hacks[panel.i].id, code: box.value }); if (!panel) return; cases(r);
+      const r = await api("city-test", { hack: panel.h.id, code: box.value }); if (!panel) return; cases(r);
       const left = r.total - r.cases.length;
-      tell(r.error ? where(r.error) : r.passed ? `Test zielony. Tych ${left} przypadków z produkcji nie widzisz. Sprawdź, czy kod robi wszystko, co jest w opisie, i wdrażaj.` : "Test czerwony. Tu jest bezpiecznie, próbuj dalej."); Sound.play(r.passed ? "hit" : "wrong");
+      tell(r.error ? await help(where(r.error)) : r.passed ? `Test zielony. Tych ${left} przypadków z produkcji nie widzisz. Sprawdź, czy kod robi wszystko, co jest w opisie, i wdrażaj.` : await help(`Nie zgadza się: ${r.cases.find(c => !c.ok).label}. Popraw kod i testuj dalej, tu nic nie grozi.`)); Sound.play(r.passed ? "hit" : "wrong");
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
   async function deploy() {
     if (busy) return; lock(true);
-    const i = panel.i, h = data.hacks[i];
+    const { i, h } = panel;
     try {
       const r = await api("city-deploy", { hack: h.id, code: box.value }); cases(r);
       if (r.error) { tell(`${where(r.error)} Kod nie ruszył, więc nic nie poszło na produkcję.`); Sound.play("wrong"); return; }
@@ -504,35 +695,34 @@ const City = (() => {
         const bad = r.cases.find(c => !c.ok), text = `Produkcja padła na: ${bad.label}.`; h.fails = (h.fails || 0) + 1;
         tell(`${text} Cała lista jest niżej.`); closePanel(); startChase(h.fails); shout(`${text} Jadą po Ciebie.`); return;
       }
-      closePanel(); Sound.play("win"); const before = parkMine().name; data = await api("city"); answered = false; cine = { ...JOBS[i].spot, t: 3.2, then: () => { countTo(data.coins); speak([r.log, reward(r.coins, before)], "Dziennik K."); } };
+      closePanel(); Sound.play("win"); const before = parkMine().name; data = await api("city"); answered = outageOn = false; cine = { ...JOBS[i].spot, t: 3.2, then: () => { countTo(data.coins); speak([r.log, reward(r.coins, before, h)], "Dziennik K."); } };
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
-  function reward(coins, before) {
+  function reward(coins, before, h) {
+    if (h.hack) return `Zyskujesz ${coins} kWh. ${data.outage ? "Urządzenie działa na nowych danych. Na jak długo, tego nie wie nikt." : "To była ostatnia znana usterka. Dzielnica trzyma się na Twoim kodzie."}`;
     const now = parkMine().name, i = current();
-    return `${coins ? `Zyskujesz ${coins} kWh. ` : ""}${now !== before ? `Pod Warsztatem stoi nowe auto: ${now}. ` : ""}${i < 0 ? "Brama, światła i drony słuchają Twojego kodu. Reszta miasta jeszcze nie." : "Gdzieś dzwoni kolejny telefon."}`;
+    return `${coins ? `Zyskujesz ${coins} kWh. ` : ""}${now !== before ? `Pod Warsztatem stoi nowe auto: ${now}. ` : ""}${i < 0 ? "Brama, światła i drony słuchają Twojego kodu, dopóki ktoś nie zmieni danych." : "Gdzieś dzwoni kolejny telefon."} W pościgu użyjesz tego haka klawiszem ${data.hacks.findIndex(x => x.id === h.id) + 1}.${""}`;
   }
-  $("c-test").onclick = test; $("c-deploy").onclick = deploy; $("c-close").onclick = closePanel;
+  $("c-test").onclick = () => panel.street ? tryStreet() : test(); $("c-deploy").onclick = deploy; $("c-close").onclick = closePanel;
   $("c-hint").onclick = async () => {
-    try { const r = await api("city-hint", { hack: data.hacks[panel.i].id, number: hints }); if (r.hint) { hints++; tell(r.hint); $("c-hint").textContent = hints < 2 ? "Jeszcze jedna" : "Rozwiązanie (połowa nagrody)"; } else tell(`Przepisz ręcznie:\n${r.solution.trim()}`); } catch (err) { tell(err.message); }
+    try { const r = await panel.street ? api("street-hint", { task: panel.h.id, number: hints }) : api("city-hint", { hack: panel.h.id, number: hints }); if (r.hint) { hints++; tell(r.hint); $("c-hint").textContent = hints < 2 ? "Jeszcze jedna" : "Rozwiązanie (połowa nagrody)"; } else tell(`Przepisz ręcznie:\n${r.solution.trim()}`); } catch (err) { tell(err.message); }
   };
 
-  // ---------- engine sound ----------
-  const noise = {
-    nodes: null,
-    set() {
-      const live = shown() && Sound.on && Sound.ctx && !document.hidden; if (!live && !this.nodes) return;
-      if (!this.nodes) { const make = type => { const o = Sound.ctx.createOscillator(), v = Sound.ctx.createGain(), f = Sound.ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 420; o.type = type; v.gain.value = 0; o.connect(f).connect(v).connect(Sound.ctx.destination); o.start(); return { o, v }; }; this.nodes = { engine: make("sawtooth"), siren: make("triangle") }; }
-      const t = Sound.ctx.currentTime, run = live && me.car && !panel && !talk && !cine, { engine, siren } = this.nodes;
-      engine.v.gain.setTargetAtTime(run ? .035 : 0, t, .08); engine.o.frequency.setTargetAtTime(42 + Math.abs(me.car?.f || 0) * .26, t, .06);
-      siren.v.gain.setTargetAtTime(live && heat.level && !panel ? .04 : 0, t, .1); siren.o.frequency.setTargetAtTime(Math.floor(clock * 1.6) % 2 ? 660 : 520, t, .05);
-    },
-  };
+  // ---------- sound ----------
+  function listen() {
+    const i = current(), closest = list => list.sort((a, b) => dist(a, me) - dist(b, me))[0];
+    CityAudio.update({
+      live: shown() && !!data, me, car: me.car, gas: keys.has("KeyW") || keys.has("ArrowUp"), quiet: !!(panel || talk || cine), chase: heat.level > 0,
+      siren: heat.level && !panel ? closest(heat.patrols.filter(p => p.hp > 0)) : null, phone: i >= 0 && !answered && !talk && !heat.level ? JOBS[i].phone : null, drone: gate.open > .9 ? closest([...DRONES]) : null,
+    });
+  }
+  for (const event of ["keydown", "pointerdown"]) addEventListener(event, () => { if (shown()) CityAudio.start(); });
 
   // ---------- running ----------
   const shown = () => !$("city").hidden;
   function frame(now) {
-    if (!shown()) { looping = false; noise.set(); return; }
-    step(Math.min((now - last) / 1000, .05)); last = now; draw(); hud(); noise.set(); requestAnimationFrame(frame);
+    if (!shown()) { looping = false; listen(); return; }
+    step(Math.min((now - last) / 1000, .05)); last = now; draw(); hud(); listen(); requestAnimationFrame(frame);
   }
   const typing = () => ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.querySelector("dialog:modal");
   addEventListener("keydown", e => {
@@ -541,6 +731,10 @@ const City = (() => {
     if (typing() || panel || e.metaKey || e.ctrlKey || e.altKey) return;
     if (talk) { if (["KeyE", "Enter", "Space"].includes(e.code) && !e.repeat) { e.preventDefault(); nextLine(); } return; }
     if (e.code === "KeyE") { if (!e.repeat) { e.preventDefault(); option()?.act(); } return; }
+    if (e.code === "KeyQ" && !e.repeat) { e.preventDefault(); if (!street?.tasks[0]?.done) shout("Konsolę dostaniesz za pierwszy terminal."); else if (heat.level) shout("Nie teraz. W pościgu odpal gotowy skrypt: F."); else openStreet(null, { x: me.x, y: me.y }); return; }
+    if (e.code === "KeyF" && !e.repeat) { runScript(); return; }
+    if (e.code === "KeyR" && me.car && !e.repeat) { shout(`Radio: ${CityAudio.tune()}`, true); return; }
+    if (/^Digit[123]$/.test(e.code)) { useTool(Number(e.code.at(-1)) - 1); return; }
     if (/^(Arrow|Key[WASD]$|Space)/.test(e.code)) { e.preventDefault(); keys.add(e.code); }
   });
   addEventListener("keyup", e => keys.delete(e.code)); addEventListener("blur", () => keys.clear());
@@ -549,16 +743,16 @@ const City = (() => {
     if (shown() && data) return;
     await showPlace("city");
     $("line").replaceChildren();
-    try { data = await api("city"); } catch (err) { shout(err.message); return; }
+    try { [data, street] = await Promise.all([api("city"), api("street")]); } catch (err) { shout(err.message); return; }
     countTo(data.coins); gate.open = done(0) ? 1 : 0; parkMine();
-    if (!peds.length) { peds = Array.from({ length: 22 }, (_, i) => { const ring = i % 8, [x, y] = RINGS[ring]; return { ring, i: i % 4, dir: i % 3 ? 1 : -1, x: (x + .5) * T, y: (y + .5 + hash(i) * 4) * T, a: 0, pace: i, color: PAINT[i % 6] }; }); switchLights(); while (traffic.length < 17) { const c = spawnTraffic(); if (!c) break; traffic.push(c); } }
+    if (!peds.length) { peds = Array.from({ length: 22 }, (_, i) => { const ring = i % 8, [x, y] = RINGS[ring]; return { ring, i: i % 4, dir: i % 3 ? 1 : -1, x: (x + .5) * T, y: (y + .5 + hash(i) * 4) * T, a: 0, pace: i, color: PAINT[i % 6], id: i, says: SAYS[i] }; }); switchLights(); while (traffic.length < 17) { const c = spawnTraffic(); if (!c) break; traffic.push(c); } }
     canvas.focus({ preventScroll: true });
     if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(frame); }
   }
   leavePlace.city = () => { closePanel(); talk = null; drawTalk(); keys.clear(); };  // a chase waits: hiding in a menu is no escape
   $("go-city").onclick = show;
   // For tests: run the simulation without waiting for frames.
-  const debug = { me, cam, heat, gate, keys, JOBS, TAPES, solid, lights, get cars() { return cars; }, get traffic() { return traffic; }, get data() { return data; }, get panel() { return panel; }, get talk() { return talk; }, enter, startChase, option, box,
+  const debug = { SPOTS, snapshot, get street() { return street; }, get tags() { return tags; }, listen, startRun, useTool, POSTS, get order() { return run; }, get skids() { return skids; }, get shake() { return shake; }, get broken() { return broken(); }, skip() { outageAt = clock; }, get clock() { return clock; }, me, cam, heat, gate, keys, JOBS, TAPES, solid, lights, get cars() { return cars; }, get traffic() { return traffic; }, get data() { return data; }, get panel() { return panel; }, get talk() { return talk; }, enter, startChase, option, box,
     run(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); draw(); hud(); } };
   return { show, get shown() { return shown(); }, debug };
 })();

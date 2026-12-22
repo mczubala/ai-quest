@@ -53,6 +53,9 @@ class Game:
     project_job: str = ""  # the job whose files are already in player/ora
     city: dict[str, LevelSave] = field(default_factory=dict)  # hacks in the city, one star when deployed
     cassettes: list[int] = field(default_factory=list)  # tapes found in the streets
+    courier_best: int = 0  # longest run of deliveries on time
+    street: dict[str, LevelSave] = field(default_factory=dict)  # terminal tasks, one star when solved
+    street_script: str = ""  # the player's own script, run with one key
 
     @classmethod
     def load(cls) -> "Game":
@@ -60,6 +63,7 @@ class Game:
             return cls()
         raw = json.loads(SAVE.read_text())
         raw["levels"] = {k: LevelSave(**v) for k, v in raw["levels"].items()}
+        raw["street"] = {k: LevelSave(**v) for k, v in raw.get("street", {}).items()}
         raw["city"] = {k: LevelSave(**v) for k, v in raw.get("city", {}).items()}
         raw["jobs"] = {k: JobSave(**v) for k, v in raw.get("jobs", {}).items()}
         return cls(**raw)
@@ -82,6 +86,10 @@ class Game:
         broken = self.incident()
         stars = sum(s.stars + s.hard for k, s in self.levels.items() if k != broken)
         return stars * COINS_PER_STAR_HOUR * (1 + SHOP_BONUS * len(self.shop))
+
+    def played_today(self) -> None:
+        if (today := date.today().isoformat()) not in self.play_days:
+            self.play_days.append(today)
 
     def collect(self) -> float:
         """Pay out what the machines earned since the last visit, at most OFFLINE_CAP_HOURS."""
@@ -147,8 +155,8 @@ def play(level_id: str, code: str) -> dict:
     game.collect()
     saved = game.levels[level_id]
     saved.code, saved.runs = code, saved.runs + 1
-    if (today := date.today().isoformat()) not in game.play_days:
-        game.play_days.append(today)
+    today = date.today().isoformat()
+    game.played_today()
     report["stars"] = [report["passed"], report["passed"] and not saved.peeked, report["passed"] and code_lines(code) <= level.par]
     report["first_win"] = report["passed"] and not saved.stars
     if report["passed"] and not saved.fixed_on:

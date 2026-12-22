@@ -1,0 +1,29 @@
+hack = "02-swiatla"
+title = "Ślepy czujnik"
+call = ["Światła za mostem stanęły.", "Woda zalała czujniki. Zamiast liczby aut przychodzi czasem None. Twój kod tego nie przeżył."]
+goal = "None z czujnika licz jak 0 aut. Reszta bez zmian: dłuższa kolejka, remis dla north."
+log = "Czujnik mówił None, a my czytaliśmy zero. Przez rok nikt nie zapytał, czy to to samo."
+fail_tip = "None >= 3 kończy się TypeError. Zamień None na 0, zanim zaczniesz porównywać."
+hint = "Na początku funkcji: north = north or 0. To samo dla east."
+learned = "None i or"
+lesson = "Brakująca wartość to w Pythonie None. Porównanie jej z liczbą to TypeError. Zapis x or 0 daje 0, gdy x jest None. Uwaga: or zamienia też 0 i pusty tekst, tu to nie szkodzi."
+example = '''
+def powitanie(imie):
+    imie = imie or "gość"
+    return f"Cześć, {imie}"
+
+powitanie(None)    # "Cześć, gość"
+powitanie("Ola")   # "Cześć, Ola"'''
+csharp = '''
+name = name ?? "gość";
+
+// ?? reaguje tylko na null.
+// or reaguje też na 0, "" i pustą listę.'''
+samples = 3
+
+[bins]
+north = "Zielone: north"
+east = "Zielone: east"
+
+[skills]
+python_idioms = 1

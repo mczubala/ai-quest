@@ -1,0 +1,29 @@
+hack = "02-swiatla"
+title = "Karetka na czerwonym"
+call = ["Karetka stoi na skrzyżowaniu za mostem.", "Dodali jej nadajnik, więc światła dostają trzecią wartość: ulicę, którą jedzie. Twoja funkcja przyjmuje dwie."]
+goal = "Trzeci parametr ambulance to \"north\", \"east\" albo nic. Gdy jest, ta ulica ma zielone. Bez niego działa jak dotąd."
+log = "Karetka czekała cztery minuty. W logach wszystko było zielone, bo log pisał ten sam program."
+fail_tip = "Parametr z wartością domyślną można pominąć przy wywołaniu: def f(a, b, c=None). Sprawdź go na samym początku."
+hint = "def green_for(north, east, ambulance=None): i od razu if ambulance: return ambulance"
+learned = "parametr z wartością domyślną"
+lesson = "Wartość domyślna pozwala rozszerzyć funkcję i nie zepsuć nikogo, kto woła ją po staremu. Tak dodaje się opcje do API i narzędzi agenta."
+example = '''
+def kawa(rozmiar, cukier=0):
+    return f"{rozmiar}, cukier: {cukier}"
+
+kawa("mała")      # "mała, cukier: 0"
+kawa("duża", 2)   # "duża, cukier: 2"'''
+csharp = '''
+string GreenFor(int? north, int? east,
+                string? ambulance = null)
+
+// Zasada jest ta sama: domyślne na końcu.'''
+samples = 3
+
+[bins]
+north = "Zielone: north"
+east = "Zielone: east"
+
+[skills]
+python_idioms = 1
+agents = 1

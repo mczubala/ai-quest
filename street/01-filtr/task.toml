@@ -1,0 +1,18 @@
+title = "Kto stoi"
+goal = "Zaznacz wszystkie auta, które stoją (speed równe 0)."
+fail_tip = "Warunek stoi na końcu, po if. Porównanie to dwa znaki równości: ==."
+hint = "[c for c in cars if c[\"speed\"] == 0]"
+learned = "filtr na słownikach"
+lesson = "Każde auto na ulicy to słownik. Comprehension z if przechodzi po liście i zostawia te, które spełniają warunek. Tak filtruje się rekordy, dokumenty i wyniki modelu."
+example = '''
+filmy = [{"tytul": "Obcy", "rok": 1979},
+         {"tytul": "Dune", "rok": 2021}]
+
+[f for f in filmy if f["rok"] > 2000]
+# [{"tytul": "Dune", "rok": 2021}]'''
+csharp = '''
+var stoja = cars.Where(c => c.Speed == 0).ToList();'''
+data = ["cars"]
+
+[skills]
+python_idioms = 1

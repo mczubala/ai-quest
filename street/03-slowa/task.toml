@@ -1,0 +1,18 @@
+title = "Kto mówi o bramie"
+goal = "Zaznacz ludzi, którzy wspominają bramę. Każda odmiana słowa, także wielkimi literami."
+fail_tip = "Raz piszą „brama”, raz „bramy”, raz „BRAMA”. Zmniejsz litery przez lower i szukaj wspólnego początku."
+hint = "if \"bram\" in p[\"says\"].lower()"
+learned = "szukanie po słowach"
+lesson = "Słowo in sprawdza też, czy tekst zawiera inny tekst. To najprostsze wyszukiwanie: szybkie i dosłowne. Zapamiętaj, czego tu nie znajdzie, bo kolejny terminal to naprawia."
+example = '''
+tekst = "Awaria PRĄDU w hali"
+
+"prąd" in tekst           # False
+"prąd" in tekst.lower()   # True'''
+csharp = '''
+p.Says.Contains("bram",
+    StringComparison.OrdinalIgnoreCase)'''
+data = ["people"]
+
+[skills]
+python_idioms = 1

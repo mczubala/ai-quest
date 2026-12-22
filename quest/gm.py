@@ -23,17 +23,18 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import sandbox, state
-from .city import load_hacks
+from .city import load_hacks, load_outages
 from .game import Game, JobSave, LevelSave
 from .levels import Level, load_levels
 from .missions import ROOT, Mission, load_all
 from .state import Save
+from .street import Task, load_tasks
 from .workshop import Job, load_jobs
 
 WORKTREE = ROOT / ".gm-worktree"
 RUNS = state.STATE / "gm_runs.jsonl"
 LOCK = state.STATE / "gm.lock"
-ALLOWED = ("levels/", "workshop/", "city/", "content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "README.md")
+ALLOWED = ("levels/", "workshop/", "city/", "outages/", "street/", "content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "README.md")
 GM_IDENTITY = ["-c", "user.name=AI Quest Game Master", "-c", "user.email=gm@ai-quest.local"]
 PLIST = Path.home() / "Library/LaunchAgents/com.aiquest.gm.plist"
 CLAUDE_TIMEOUT = 40 * 60
@@ -102,6 +103,11 @@ def _hack_row(hack: Level, game: Game, events: list[dict]) -> str:
     return f"| {hack.id} | {hack.learned} | {'tak' if saved.stars else '-'} | {saved.runs} | {tests} | {'tak' if saved.peeked else '-'} |"
 
 
+def _task_row(task: Task, game: Game) -> str:
+    saved = game.street.get(task.id, LevelSave())
+    return f"| {task.id} | {task.learned} | {'tak' if saved.stars else '-'} | {saved.runs} | {'tak' if saved.peeked else '-'} |"
+
+
 def build_report() -> str:
     save, missions, events, feedback = Save.load(), load_all(), _events(), _feedback()
     since = date.today() - timedelta(days=14)
@@ -135,7 +141,13 @@ def build_report() -> str:
         "| hak | czego uczy | wdrożony | wdrożenia | testy | rozwiązanie podejrzane |",
         "|---|---|---|---|---|---|",
         *(_hack_row(hack, game, events) for hack in load_hacks().values()),
-        f"Złapany przez patrol: {sum(e['event'] == 'city_caught' for e in events)}. Kasety: {len(game.cassettes)}.",
+        *(_hack_row(outage, game, events) for outage in load_outages().values()),
+        "",
+        "| terminal | czego uczy | zrobiony | próby | rozwiązanie podejrzane |",
+        "|---|---|---|---|---|",
+        *(_task_row(task, game) for task in load_tasks().values()),
+        f"Własny skrypt gracza: {game.street_script!r}",
+        f"Rekord serii kursów: {game.courier_best}. Złapany przez patrol: {sum(e['event'] == 'city_caught' for e in events)}. Kasety: {len(game.cassettes)}.",
         "",
         "## Stare misje w terminalu (nie dodawaj nowych)",
         "| id | status | podejścia | podpowiedzi | minuty | uruchomienia testów | ocena |",
@@ -153,8 +165,8 @@ def build_report() -> str:
         if lv.id not in unfinished:
             for key, gained in lv.skills.items():
                 points[key] = points.get(key, 0) + gained
-    for hack in load_hacks().values():
-        if game.city.get(hack.id, LevelSave()).stars:
+    for hack in [*load_hacks().values(), *load_outages().values(), *load_tasks().values()]:
+        if (game.street if hasattr(hack, "unlocks") else game.city).get(hack.id, LevelSave()).stars:
             for key, gained in hack.skills.items():
                 points[key] = points.get(key, 0) + gained
     for job in jobs.values():
@@ -319,16 +331,17 @@ def _run() -> int:
 
 
 def _new(changed: list[str]) -> list[str]:
-    """Levels and workshop jobs that the current game does not have yet."""
-    found = {str(Path(p).parent) for p in changed if p.startswith(("levels/", "workshop/")) and p.endswith(("/level.toml", "/job.toml"))}
-    known = {f"levels/{k}" for k in load_levels()} | {f"workshop/{k}" for k in load_jobs()}
+    """Levels, workshop jobs, outages and terminal tasks that the current game does not have yet."""
+    folders = {"levels/": load_levels, "workshop/": load_jobs, "outages/": load_outages, "street/": load_tasks}
+    found = {str(Path(p).parent) for p in changed if p.startswith(tuple(folders)) and p.endswith(("/level.toml", "/job.toml", "/task.toml"))}
+    known = {f"{folder}{k}" for folder, load in folders.items() for k in load()}
     return sorted(found - known)
 
 
 def _commit_message(changed: list[str], stamp: str) -> str:
     new = _new(changed)
     parts = []
-    for folder, word in (("levels/", "level"), ("workshop/", "job")):
+    for folder, word in (("levels/", "level"), ("workshop/", "job"), ("outages/", "outage"), ("street/", "terminal")):
         if count := sum(name.startswith(folder) for name in new):
             parts.append(f"{count} {word}{'s' if count != 1 else ''}")
     subject = f"Game master: add {' and '.join(parts)}" if parts else "Game master: update game"

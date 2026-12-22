@@ -1,0 +1,21 @@
+title = "Świadek"
+goal = "Znajdź osobę, której słowa najlepiej pasują do pytania. Samo słowo „furgonetka” nie pada."
+fail_tip = "similar(a, b) oddaje liczbę od 0 do 1. Użyj jej jako key w max i porównuj z tym, co osoba mówi."
+hint = "max(people, key=lambda p: similar(pytanie, p[\"says\"]))"
+learned = "wyszukiwanie po znaczeniu"
+lesson = "Embedding zamienia tekst na liczby tak, że podobne znaczenia leżą blisko siebie. similar mierzy tę bliskość. To serce RAG: pytanie i fragment nie muszą mieć ani jednego wspólnego słowa. Tutaj model to mała atrapa."
+example = '''
+similar("pada deszcz", "Mokro mi w butach")    # wysoko
+similar("pada deszcz", "Dron nad parkiem")     # 0.0
+
+max(teksty, key=lambda t: similar("deszcz", t))'''
+csharp = '''
+var swiadek = people.MaxBy(p => Similar(pytanie, p.Says));
+
+// W pgvector to samo robi ORDER BY embedding <=> @q LIMIT 1'''
+data = ["people"]
+unlocks = "similar"
+
+[skills]
+ml = 1
+evals = 1

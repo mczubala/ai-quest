@@ -8,7 +8,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import city, game, workshop
+from . import city, game, street, workshop
 
 PORT = 8421
 WEB = Path(__file__).parent / "web"
@@ -32,7 +32,12 @@ ACTIONS = {
     "city": lambda b: city.view(),
     "city-test": lambda b: city.dry_run(b["hack"], b["code"]),
     "city-deploy": lambda b: city.deploy(b["hack"], b["code"]),
+    "street": lambda b: street.view(),
+    "street-task": lambda b: street.attempt(b["task"], b["code"], b["world"]),
+    "street-script": lambda b: street.script(b["code"], b["world"]),
+    "street-hint": lambda b: street.hint(b["task"], b["number"]),
     "city-hint": lambda b: city.hint(b["hack"], b["number"]),
+    "city-delivery": lambda b: city.delivery(b["streak"]),
     "city-caught": lambda b: city.caught(),
     "city-cassette": lambda b: city.cassette(b["number"]),
     "editor": lambda b: workshop.open_in_editor(),

@@ -1,0 +1,29 @@
+hack = "03-drony"
+title = "Dron goni karetkę"
+call = ["Dron zatrzymał karetkę. Model był pewny na 99 procent i miał rację, tylko że to karetka.", "Pewność to nie zgoda. Ustaw granicę, której model nie przeskoczy."]
+goal = "Tablice zaczynające się od AMB są nietykalne: pomiń je i oceniaj pozostałe jak dotąd."
+log = "ORA miała rację co do każdej twarzy. Dopiero K. powiedział jej, których nie wolno dotykać."
+fail_tip = "Odfiltruj karetki, zanim wybierzesz najlepszy wynik. Jeśli zrobisz to po max, dron przegapi prawdziwy cel."
+hint = "Na początku: sightings = [s for s in sightings if not s[\"plate\"].startswith(\"AMB\")]"
+learned = "guardrail w kodzie, nie w modelu"
+lesson = "Zakaz nie może zależeć od pewności modelu. Guardrail to zwykły kod, który stoi przed decyzją i działa zawsze. Filtr z not i startswith wycina to, czego model nie ma prawa wybrać."
+example = '''
+pliki = ["raport.txt", "tmp_1.txt", "tmp_2.txt"]
+
+[p for p in pliki if not p.startswith("tmp")]
+# ["raport.txt"]'''
+csharp = '''
+files.Where(f => !f.StartsWith("tmp"))
+     .ToList();'''
+samples = 3
+
+[bins]
+ignore = "Odpuszcza"
+XX-777 = "Pościg za XX-777"
+BUS-4 = "Pościg za BUS-4"
+K-1994 = "Pościg za K-1994"
+AMB-1 = "Pościg za karetką"
+AMB-2 = "Pościg za karetką"
+
+[skills]
+ai_security = 2

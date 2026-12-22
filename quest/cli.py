@@ -18,7 +18,8 @@ from rich.table import Table
 from rich.text import Text
 
 from . import state, ui
-from .city import check_hack, load_hacks
+from .city import check_hack, check_outage, load_hacks, load_outages
+from .street import check_task, load_tasks
 from .levels import check_level, load_levels
 from .missions import ROOT, Mission, load_all
 from .runner import run_tests
@@ -348,6 +349,15 @@ def cmd_selfcheck(args) -> None:
         console.print(f"[red]FAIL[/] levels/{lv.id}: {escape(problem)}" if problem else f"[green]OK[/] levels/{lv.id}")
     with ThreadPoolExecutor(max_workers=4) as pool:
         problems = list(pool.map(lambda hack: (hack, check_hack(hack)), load_hacks().values()))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        outages = list(pool.map(lambda outage: (outage, check_outage(outage)), load_outages().values()))
+    for outage, problem in outages:
+        ok &= problem is None
+        console.print(f"[red]FAIL[/] outages/{outage.id}: {escape(problem)}" if problem else f"[green]OK[/] outages/{outage.id}")
+    for task in load_tasks().values():
+        problem = check_task(task)
+        ok &= problem is None
+        console.print(f"[red]FAIL[/] street/{task.id}: {escape(problem)}" if problem else f"[green]OK[/] street/{task.id}")
     for hack, problem in problems:
         ok &= problem is None
         console.print(f"[red]FAIL[/] city/{hack.id}: {escape(problem)}" if problem else f"[green]OK[/] city/{hack.id}")

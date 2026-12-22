@@ -32,6 +32,7 @@ class Level:
     dir: Path
     call: tuple[str, ...] = ()  # city only: what the voice on the phone says
     samples: int = 0  # city only: how many cases a dry run shows, the rest wait in production
+    hack: str = ""  # outages only: the hack whose deployed code meets new data
 
     @property
     def code(self) -> str:
@@ -78,9 +79,12 @@ def run_level(level: Level, code: str) -> dict:
 
 def check_level(level: Level) -> str | None:
     """Quality gate for one level. Returns the problem, or None when the level is playable."""
-    if len(level.bins) > 3 or max(map(len, level.bins.values())) > 16:
+    if level.call:  # the city: code opens in a side panel with room for more, and cases are a list, not crates
+        if len(level.goal) > 120 or len(level.lesson) > 300 or len(level.log) > 220 or code_lines(level.code) > 16:
+            return "za długo: goal do 120 znaków, lesson do 300, log do 220, code.py do 16 linii"
+    elif len(level.bins) > 3 or max(map(len, level.bins.values())) > 16:
         return "na ekranie mieszczą się 3 skrzynki z nazwami do 16 znaków"
-    if len(level.goal) > 90 or len(level.lesson) > 220 or len(level.log) > 220 or code_lines(level.code) > 9:
+    elif len(level.goal) > 90 or len(level.lesson) > 220 or len(level.log) > 220 or code_lines(level.code) > 9:
         return "za długo: goal do 90 znaków, lesson i log do 220, code.py do 9 linii"
     if unknown := set(level.skills) - set(tomllib.loads((ROOT / "gm/skill_map.toml").read_text())):
         return f"umiejętności spoza gm/skill_map.toml: {unknown}"

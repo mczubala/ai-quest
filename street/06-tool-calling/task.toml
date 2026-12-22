@@ -1,0 +1,27 @@
+title = "Ręce dla modelu"
+goal = "Wykonaj polecenia modelu z replies. Narzędzia spoza słownika tools pomiń."
+fail_tip = "json.loads zamienia tekst na słownik. Potem sprawdź, czy call[\"tool\"] jest w tools, zanim cokolwiek uruchomisz."
+hint = "if call[\"tool\"] in tools: a pod spodem tools[call[\"tool\"]](find(call[\"plate\"]))"
+learned = "tool calling z listą dozwolonych"
+lesson = "Model niczego nie uruchamia. Zwraca JSON z nazwą narzędzia i argumentami, a wykonuje je Twój kod. Słownik nazwa → funkcja to cały mechanizm agenta, a sprawdzenie in tools to jego hamulec."
+example = '''
+import json
+
+dzialania = {"duze": str.upper, "male": str.lower}
+odp = json.loads(\'{"akcja": "duze", "tekst": "ora"}\')
+
+if odp["akcja"] in dzialania:
+    dzialania[odp["akcja"]](odp["tekst"])   # "ORA"'''
+csharp = '''
+var tools = new Dictionary<string, Action<Car>>
+{
+    ["honk"] = Honk, ["stop"] = Stop
+};
+if (tools.TryGetValue(call.Tool, out var run))
+    run(Find(call.Plate));'''
+data = ["replies", "cars"]
+unlocks = "find"
+
+[skills]
+agents = 2
+ai_security = 1

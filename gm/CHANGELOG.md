@@ -1,5 +1,14 @@
 # Patch notes
 
+## v4.1 — Miasto żyje
+- Dźwięk: deszcz, silnik z biegami, opony, syreny, dzwonek telefonu z właściwej strony i radio w aucie (R zmienia stację). Wszystko powstaje w kodzie gry.
+- Terminale: auta, ludzie i kasety na ulicy to teraz dane, na których działa Twój Python. Sześć zadań: filtr, min z key, szukanie po słowach, szukanie po znaczeniu, top-k i tool calling.
+- Konsola: po pierwszym terminalu Q otwiera ją wszędzie, a F odpala Twój zapisany skrypt, także w pościgu.
+- Haki w pościgu: 1 zamyka bramę, 2 gasi dzielnicę, 3 wysyła patrol pod fałszywy adres.
+- Awarie: gdy działają wszystkie trzy haki, urządzenia zaczynają dostawać nowe dane, a Ty poprawiasz własny kod. Na start pięć.
+- Gdy test jest czerwony, wskazówka przychodzi sama: pomysł po drugiej próbie, dokładna linia po czwartej. Nic nie kosztują.
+- Kursy na czas, dłuższe trasy, ślady opon, dym, wstrząsy i uszkodzenia auta. Naprawa pod Warsztatem i Serwisem.
+
 ## v4.0 — Miasto (prototyp)
 - Gra zaczyna się na ulicy. Dzielnica z góry, noc, deszcz, ruch uliczny. Chodzisz, jeździsz i zabierasz auta (WASD albo strzałki, E, spacja).
 - Trzy telefony, trzy haki: brama na moście, światła i drony. Po wdrożeniu Twój kod naprawdę nimi steruje.

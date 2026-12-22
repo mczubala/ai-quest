@@ -16,7 +16,7 @@ uv run quest
 
 The game opens in your browser at `http://localhost:8421`. Keep the terminal window open while you play. It has three places: the city, the hall and the workshop.
 
-### The city (prototype)
+### The city
 
 You start on the street, seen from above. Walk and drive with WASD or the arrow keys, press E to use things or take a car, and Space for the handbrake.
 
@@ -24,6 +24,14 @@ You start on the street, seen from above. Walk and drive with WASD or the arrow 
 2. Fix its Python. **Testuj** (test) shows only the first few cases and is always safe.
 3. **Wdróż** (deploy) runs every case. If one fails, patrol cars come for you, and you have to lose them before you can try again.
 4. A deployed fix changes the street: the gate lifts, the lights clear the queue, the drones stop chasing the wrong people.
+
+**Chases.** Deployed hacks fight back: 1 shuts the gate behind you, 2 blacks out the district, 3 sends the patrol to a wrong address. Three hard crashes also bring a patrol, and a wrecked car needs the workshop or the garage.
+
+**Terminals.** Cars, people and cassettes in the street are live Python data. A terminal asks for something ("stop the three fastest cars") and your code really does it. Your answer also has to work on a street you cannot see. The six tasks go from a filter, through search by meaning, to tool calling with an allow list. After the first one, Q opens a console anywhere and F runs your saved script, even during a chase.
+
+**Outages.** Once all three hacks run, devices start receiving new data: a changed plate format, a sensor that returns `None`, a model that drops a field. You repair your own deployed code without breaking what worked.
+
+**Courier runs** pay a little for deliveries on time, more for a streak, and draw attention from the fourth one. R changes the car radio. All sound is synthesised in the browser.
 
 New cars come only from deployed code. Workshop and plant are buildings on the map, and the buttons at the top still open them directly.
 
@@ -51,7 +59,7 @@ The first eight jobs cover tracebacks, modules, pytest, writing a test before th
 
 ## The game master
 
-Every night (`uv run quest gm install`, 3:00 by default, via launchd) or on demand (`uv run quest gm run`), Claude looks at how you played and adds up to three levels or two workshop jobs. It needs macOS and the [Claude Code](https://claude.com/claude-code) CLI.
+Every night (`uv run quest gm install`, 3:00 by default, via launchd) or on demand (`uv run quest gm run`), Claude looks at how you played and adds a few levels, workshop jobs, terminals or outages. It needs macOS and the [Claude Code](https://claude.com/claude-code) CLI.
 
 1. The engine writes a report: stars, attempts, peeked solutions, ratings and skill gaps weighted by job offers.
 2. In a separate git worktree, `claude -p --restricted` (file tools only, no shell, no web) follows [`gm/GM_PROMPT.md`](gm/GM_PROMPT.md), works through `gm/BACKLOG.md` and writes patch notes.
@@ -69,6 +77,8 @@ levels/<NN-slug>/
     solution.py     the simplest fix, its length sets the third star
     world.py        feeds documents to the player's function and reports each trip
 city/<NN-slug>/       same files as a level, plus the phone call and how many cases a test shows
+outages/<NN-slug>/    new data for a hack that is already deployed
+street/<NN-slug>/     terminal task: task.toml, code.py, solution.py
 workshop/<NN-slug>/
     job.toml        ticket, lesson, commands, hints, diary entry
     files/          copied into the project when the job starts
@@ -81,9 +91,11 @@ quest/
     levels.py       loads levels and runs player code in a separate process
     play_level.py   that process: runs player code and records every line it executes
     factory.py      helpers for world.py
-    city.py         hacks: test, deploy, cassettes
+    city.py         hacks and outages: test, deploy; courier runs, cassettes
+    street.py       terminal tasks and the player's own script
+    play_street.py  separate process that runs them on a snapshot of the street
     workshop.py     the project on disk, terminal commands, CI
-    web/            the page: city (city.js), canvas hall, timeline, editor, line explanations
+    web/            the page: city (city.js) and its sound (audio.js), canvas hall, timeline, editor, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)
@@ -97,6 +109,6 @@ On macOS your code runs under `sandbox-exec` with no network, no file writes out
 |---|---|
 | `quest` | opens the game |
 | `quest wish "..."` | tells the game master what you want |
-| `quest selfcheck` | quality gate for all levels, hacks, jobs and missions |
+| `quest selfcheck` | quality gate for all levels, hacks, outages, terminals, jobs and missions |
 | `quest gm run \| report \| install \| uninstall` | game master |
 | `quest mission`, `quest status`, `quest submit`, `quest hint`, `quest review` | the older terminal missions in `content/`: 15–40 minute tasks in your own editor, for later |

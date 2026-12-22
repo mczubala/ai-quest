@@ -1,0 +1,18 @@
+title = "Zapach taśmy"
+goal = "Zaznacz jedną kasetę: tę, do której masz najbliżej."
+fail_tip = "min potrzebuje wiedzieć, co porównywać. Podaj key: funkcję, która z kasety wyciąga liczbę."
+hint = "min(cassettes, key=lambda k: k[\"distance\"])"
+learned = "min z key i lambda"
+lesson = "min i max zwracają cały element, nie samą liczbę. Parametr key mówi, po czym porównywać. lambda to krótka funkcja bez nazwy, dokładnie jak w C#."
+example = '''
+sklepy = [{"nazwa": "A", "cena": 7},
+          {"nazwa": "B", "cena": 4}]
+
+min(sklepy, key=lambda s: s["cena"])
+# {"nazwa": "B", "cena": 4}'''
+csharp = '''
+var najblizsza = cassettes.MinBy(k => k.Distance);'''
+data = ["cassettes"]
+
+[skills]
+python_idioms = 1

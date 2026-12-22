@@ -1,0 +1,20 @@
+title = "Trzej najszybsi"
+goal = "Zatrzymaj trzy najszybsze auta. Patroli nie ruszaj (patrol równe True)."
+fail_tip = "Najpierw odfiltruj patrole, potem sortuj malejąco (reverse=True), na końcu weź [:3]."
+hint = "sorted(cywile, key=lambda c: c[\"speed\"], reverse=True)[:3]"
+learned = "sorted, reverse i [:3]"
+lesson = "Posortuj, utnij, działaj. Ten wzór nazywa się top-k i wraca w RAG, rankingach i evalach. Filtr zawsze przed cięciem: inaczej zabronione elementy zjedzą miejsca dobrym."
+example = '''
+wyniki = [4, 9, 1, 7]
+
+sorted(wyniki)                      # [1, 4, 7, 9]
+sorted(wyniki, reverse=True)[:2]    # [9, 7]'''
+csharp = '''
+cars.Where(c => !c.Patrol)
+    .OrderByDescending(c => c.Speed)
+    .Take(3)'''
+data = ["cars"]
+unlocks = "stop"
+
+[skills]
+python_idioms = 2
