@@ -278,6 +278,7 @@ const City = (() => {
     for (const [k, p] of Object.entries(DOORS)) if (near(p)) return { text: p.text, act: calmOnly(() => k === "bench" ? Bench.show() : $("go-hall").click()) };
     const spot = street ? street.tasks.findIndex((_, k) => SPOTS[k] && near(SPOTS[k])) : -1;
     if (spot >= 0) return { text: `terminal: ${street.tasks[spot].title}`, act: calmOnly(() => openStreet(street.tasks[spot], SPOTS[spot])) };
+    if (pilot.info?.open && near(pilot.pad)) return { text: "programuj drona", act: calmOnly(openDrone) };
     const car = [...cars, ...traffic].filter(c => dist(c, me) < 72).sort((a, b) => dist(a, me) - dist(b, me))[0];
     if (car) return { text: car.mine ? `wsiądź: ${car.name}` : "zabierz auto", act: () => enter(car) };
     if (!run && POSTS.some(near)) return { text: "weź kurs na czas", act: calmOnly(startRun) };
@@ -414,7 +415,8 @@ const City = (() => {
     traffic = traffic.filter(c => c.wait < 9 || dist(c, me) < 1000);
     if (traffic.length < 17) { const c = spawnTraffic(clock > 1); if (c) traffic.push(c); }
     peds.forEach(p => movePed(p, dt));
-    if (!paused) { movePlayer(dt); chase(dt); pickTapes(); repair(); courier(); outages(); }
+    if (!paused) { movePlayer(dt); chase(dt); pickTapes(); repair(); courier(); outages(); patrol(); }
+    pilot.step(dt);
     traces(dt);
     cars.forEach(c => { if (c !== me.car && (c.vx || c.vy)) drive(c, dt, 0, 0, true); });
     collide([...cars, ...traffic, ...heat.patrols]);
@@ -424,7 +426,7 @@ const City = (() => {
     if (banner && clock > banner.until) banner = null;
     const speed = me.car ? Math.hypot(me.car.vx, me.car.vy) : 0;
     const aim = cine || (panel ? panel.spot : { x: me.x + (me.car?.vx || 0) * .35, y: me.y + (me.car?.vy || 0) * .35 }), k = 1 - Math.exp(-(cine || panel ? 3 : 6) * dt);
-    cam.x += (aim.x - cam.x) * k; cam.y += (aim.y - cam.y) * k; cam.s += ((panel ? panel.street ? .62 : .8 : 1.12 - .3 * speed / 570) - cam.s) * (1 - Math.exp(-2 * dt));
+    cam.x += (aim.x - cam.x) * k; cam.y += (aim.y - cam.y) * k; cam.s += ((panel ? panel.street ? .62 : panel.drone ? .58 : .8 : 1.12 - .3 * speed / 570) - cam.s) * (1 - Math.exp(-2 * dt));
   }
 
   // ---------- drawing ----------
@@ -436,6 +438,18 @@ const City = (() => {
   }
   function sign(p, color, label) {
     g.font = `700 24px ${SIGN}`; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(label).width + 18; g.fillStyle = "#0b1210dd"; g.fillRect(p.x - w / 2, p.y - 66, w, 30); g.fillStyle = color; g.fillText(label, p.x, p.y - 50);
+  }
+  const pilot = CityDrone({ g, T, lift, glow, label, calm, C });
+  let patrolAt = 0;
+  /** The released version flies on its own. Its missions are paid, and its mistakes are public. */
+  function patrol() {
+    if (!pilot.info?.released || pilot.flight || clock < patrolAt) return;
+    patrolAt = clock + 55;
+    api("drone-patrol").then(m => {
+      if (pilot.flight || panel) return;
+      pilot.info.flights = m.flights;
+      pilot.start(m, { live: true, end: () => { patrolAt = clock + 50; data.coins += m.coins; countTo(data.coins); if (!heat.level) shout(m.passed ? `Dron wrócił. Zyskujesz ${m.coins} kWh.` : `Dron, misja „${m.name}”: ${m.why}.`, m.passed); } });
+    }).catch(() => {});
   }
   /** A cabinet by the street. Returns where to draw on its top. */
   function stand(p, w, h, z, side, top) { return art.box(p.x - w / 2, p.y - h / 2, w, h, 0, z, side, top); }
@@ -499,10 +513,7 @@ const City = (() => {
     for (const d of DRONES) {
       const tame = works(2), [x, y] = lift(d.x, d.y, 1.2);
       g.strokeStyle = tame ? "#8fd6c966" : "#ff6a5299"; g.lineWidth = 3; g.setLineDash([22, 16]); g.lineDashOffset = calm ? 0 : -clock * 40; g.beginPath(); g.arc(d.x, d.y, SIGHT - 2, 0, TAU); g.stroke(); g.setLineDash([]);
-      g.save(); g.translate(x, y); g.strokeStyle = "#10181a"; g.lineWidth = 6; g.beginPath(); g.moveTo(-18, -18); g.lineTo(18, 18); g.moveTo(18, -18); g.lineTo(-18, 18); g.stroke();
-      for (const [a, b] of [[-18, -18], [18, -18], [18, 18], [-18, 18]]) { g.fillStyle = "#c9d6d426"; g.beginPath(); g.arc(a, b, 15, 0, TAU); g.fill(); const r = calm ? 0 : clock * 38 + a; g.strokeStyle = "#dfe8e677"; g.lineWidth = 2; g.beginPath(); g.moveTo(a - Math.cos(r) * 14, b - Math.sin(r) * 14); g.lineTo(a + Math.cos(r) * 14, b + Math.sin(r) * 14); g.stroke(); }
-      g.fillStyle = "#26332f"; g.beginPath(); g.roundRect(-11, -11, 22, 22, 6); g.fill(); g.fillStyle = tame ? C.trace : C.signal; g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.restore();
-      g.globalCompositeOperation = "lighter"; glow(g, x, y, 42, tame ? "143,214,201" : "255,106,82", .8); g.globalCompositeOperation = "source-over";
+      pilot.craft(x, y, tame ? C.trace : C.signal, tame ? "143,214,201" : "255,106,82");
     }
   }
   function objective() {
@@ -510,6 +521,7 @@ const City = (() => {
     if (run) return { p: run.to, label: `${left} s`, text: `Kurs ${run.streak + 1}: zostało ${left} s.${heat.level ? " Patrol siedzi Ci na ogonie." : ""}` };
     if (heat.level) return { text: `Zgub pościg. ${heat.lost > .4 ? `Nie widzą Cię. Jeszcze ${Math.ceil(need() - heat.lost)} s i odpuszczą.` : heat.lost < 0 ? "Już jadą. Uciekaj." : "Widzą Cię. Zniknij za budynkami."}` };
     if (bad >= 0) return { p: JOBS[bad].device, label: `awaria: ${JOBS[bad].name}`, text: `Awaria: ${data.outage.title}. Jedź do urządzenia: ${JOBS[bad].name}.` };
+    if (i < 0 && pilot.info?.open && !pilot.info.released) return { p: pilot.pad, label: "dron bez pilota", text: "Za Zakładem 9 stoi dron bez pilota. Napisz mu agenta." };
     if (i < 0) return { text: `Dzielnica działa na Twoim kodzie. Weź kurs${data.courier_best ? ` (rekord serii: ${data.courier_best})` : ""} albo wpadnij do Warsztatu.` };
     return answered ? { p: JOBS[i].device, label: JOBS[i].name, text: `Znajdź: ${JOBS[i].name}.` } : { p: JOBS[i].phone, label: "dzwoni telefon", text: "Dzwoni telefon. Odbierz." };
   }
@@ -521,6 +533,7 @@ const City = (() => {
     JOBS.forEach((j, i) => out.push([j.phone.x, j.phone.y, 150, "255,190,120", .6], [j.device.x, j.device.y, 90, works(i) ? "165,207,124" : "255,106,82", .5]));
     street?.tasks.forEach((t, i) => { if (!t.done && SPOTS[i]) out.push([SPOTS[i].x, SPOTS[i].y, 130, "143,214,201", .6]); });
     if (gate.open > .9) for (const d of DRONES) out.push([d.x, d.y, SIGHT * 1.15, works(2) ? "150,235,220" : "255,110,85", !works(2) && dist(d, me) < SIGHT ? 1 : .75]);
+    if (pilot.info?.open) out.push([pilot.focus.x, pilot.focus.y, 190, "255,190,110", .7]);
     for (const p of heat.patrols) if (p.hp > 0) out.push([p.x, p.y, 300, calm || Math.floor(clock * 7) % 2 ? "255,70,50" : "60,140,255", .75]);
     return out;
   }
@@ -533,7 +546,7 @@ const City = (() => {
     if (!data) return;
     const all = [...cars, ...traffic, ...heat.patrols], on = c => c.hp !== 0 && (c.patrol || c === me.car || traffic.includes(c)), shining = all.filter(on); all.forEach(braking); for (const c of all) c.driven = c === me.car;
     // The street by day.
-    art.puddles(shining);
+    art.puddles(shining); pilot.drawPad();
     g.lineWidth = 6; g.strokeStyle = "#1a1f20"; for (const k of skids) { g.globalAlpha = .6 * (1 - (clock - k.t) / 30); g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(k.x2, k.y2); g.stroke(); } g.globalAlpha = 1;
     peds.forEach(p => art.drawPerson(p, p.color, p.id % 3 && !(p.talk > clock) ? PAINT[(p.id * 5 + 1) % PAINT.length] : false)); all.forEach(art.drawCar); if (!me.car) art.drawPerson(me, C.sodium);
     // Night falls. From here on only things that shine, or stand above the street.
@@ -545,7 +558,7 @@ const City = (() => {
     const mid = b => Math.hypot(b.x + b.w / 2 - cam.x, b.y + b.h / 2 - cam.y);
     art.drawTall(me); [...buildings].sort((a, b) => mid(b) - mid(a)).forEach(art.drawBuilding); names.forEach(n => label(...n));
     if (heat.decoy) marker(heat.decoy, C.trace);
-    drawTags(); drawDrones(); const goal = objective(); if (goal?.p && !panel) sign(goal.p, C.sodium, goal.label);
+    drawTags(); drawDrones(); pilot.draw(); const goal = objective(); if (goal?.p && !panel) sign(goal.p, C.sodium, goal.label);
     art.finish({ x: me.car?.vx || 0, y: me.car?.vy || 0 }, heat.level && heat.lost >= 0 && heat.lost < .4);
     if (!panel && !cine) { arrow(px, py, s, w, h); radar(w, h); }
   }
@@ -562,6 +575,7 @@ const City = (() => {
     g.fillStyle = "#0b1210e6"; g.beginPath(); g.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 6); g.fill(); g.drawImage(chart, x0, y0, W * k, H * k);
     if (gate.open < .9) { g.fillStyle = C.signal; g.fillRect(x0 + 18 * k, y0 + 10 * k, k, 2 * k); }
     POSTS.forEach(p => dot(p, "#a9854f", 2.5)); street?.tasks.forEach((t, i) => { if (!t.done && SPOTS[i]) dot(SPOTS[i], C.trace, 2.5); }); tags.forEach(t => dot(t.it, t.hue, 4.5)); if (heat.decoy) dot(heat.decoy, C.trace, 5); dot(DOORS.bench, C.paper, 2.5); dot(DOORS.hall, C.trace, 2.5); const goal = objective()?.p; if (goal && Math.floor(clock * 3) % 2) dot(goal, C.sodium, 5);
+    if (pilot.info?.open) dot(pilot.focus, C.sodium, 3);
     heat.patrols.forEach(p => dot(p, C.signal)); dot(me, "#fff");
   }
 
@@ -589,15 +603,16 @@ const City = (() => {
   function note() { $("c-explain").textContent = explainLine(box.value.split("\n")[box.value.slice(0, box.selectionStart).split("\n").length - 1]) || "Kliknij linię kodu, a powiem, co robi."; }
   box.addEventListener("input", () => { wrongLine = null; paint(); note(); }); box.addEventListener("scroll", paint);
   document.addEventListener("selectionchange", () => { if (document.activeElement === box) note(); });
-  editorKeys(box, () => panel.street ? tryStreet() : test());
-  function tab(name) { document.querySelectorAll("[data-ctab]").forEach(b => b.classList.toggle("on", b.dataset.ctab === name)); $("c-example").textContent = name === "data" ? sample() : panel.h[name].trim(); }
+  const tryCode = () => panel.drone ? evaluate() : panel.street ? tryStreet() : test();
+  editorKeys(box, tryCode);
+  function tab(name) { document.querySelectorAll("[data-ctab]").forEach(b => b.classList.toggle("on", b.dataset.ctab === name)); $("c-example").textContent = name === "data" ? panel.h.see || sample() : panel.h[name].trim(); }
   document.querySelectorAll("[data-ctab]").forEach(b => { b.onclick = () => tab(b.dataset.ctab); });
   function brief(h, street) { $("c-io").hidden = !h.gets; $("c-gets").textContent = h.gets || ""; $("c-gives").textContent = h.gives || ""; $("c-gives-name").textContent = street ? "Zrób" : "Zwracasz"; }
   /** The cases of a dry run and what they should give, before the first one. */
   function wanted(h) { $("c-cases").replaceChildren(...h.wanted.map(c => { const li = document.createElement("li"); li.textContent = `${c.label} → ${h.bins[c.expected] || c.expected}`; return li; })); }
   function openPanel(i, h = data.hacks[i]) {
     const fresh = $("c-panel").dataset.hack !== h.id; panel = { i, h, spot: JOBS[i].spot }; keys.clear();
-    $("c-data").hidden = true; $("c-test").textContent = "Testuj"; $("c-test").classList.remove("go");
+    $("c-data").hidden = $("c-versions").hidden = true; $("c-deploy").textContent = "Wdróż"; $("c-test").textContent = "Testuj"; $("c-test").classList.remove("go");
     $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = `Nowe: ${h.learned}`; $("c-lesson").textContent = h.lesson; tab("example");
     $("c-deploy").hidden = $("c-hint").hidden = h.done; if (fresh) { $("c-panel").dataset.hack = h.id; wanted(h); wrongLine = null; hints = 0; $("c-hint").textContent = "Podpowiedź"; tell(h.done ? "" : "Test pokazuje tylko kilka przypadków. Na produkcji jest ich więcej, a nieudane wdrożenie ściąga pościg."); }
     brief(h); box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
@@ -611,7 +626,7 @@ const City = (() => {
   }
   function openStreet(task, spot) {
     const h = task || { id: "script", title: "Konsola", goal: "Napisz skrypt na to, co dzieje się na ulicy. F odpala go w biegu, w aucie i w pościgu, co 12 s.", learned: "Twój skrypt", lesson: "Listy są świeże przy każdym uruchomieniu. Ostatnia linia bez przypisania wypisuje wynik, jak w REPL. Kolejne terminale dodają nowe funkcje.", example: "stop([c for c in cars if c[\"distance\"] < 30])   # pusta droga\nmark(cassettes)                                  # gdzie są kasety\nlen([c for c in cars if c[\"patrol\"]])            # ile patroli", csharp: "foreach (var c in cars.Where(c => c.Distance < 30))\n    Stop(c);", data: ["cars", "people", "cassettes"], code: street.script };
-    panel = { h, spot, street: true }; keys.clear(); hints = 0; wrongLine = null; $("c-panel").dataset.hack = h.id; $("c-cases").replaceChildren();
+    panel = { h, spot, street: true }; keys.clear(); hints = 0; wrongLine = null; $("c-panel").dataset.hack = h.id; $("c-cases").replaceChildren(); $("c-versions").hidden = true;
     $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = task ? `Nowe: ${h.learned}` : h.learned; $("c-lesson").textContent = h.lesson; $("c-data").hidden = false; tab("data"); brief(h, true);
     $("c-test").textContent = "Uruchom"; $("c-test").classList.add("go"); $("c-deploy").hidden = true; $("c-hint").hidden = !task || h.done; $("c-hint").textContent = "Podpowiedź"; tell("");
     box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
@@ -630,7 +645,97 @@ const City = (() => {
       if (first) speak([`${r.coins ? `Zyskujesz ${r.coins} kWh. ` : ""}${h.unlocks ? `Od teraz ${h.unlocks} działa też w Twoich skryptach.` : "Popatrz na mapę: Twój kod właśnie to zaznaczył."}`, ...(street.tasks[0].id === h.id ? ["Masz konsolę. Q otwiera ją wszędzie, a F odpala zapisany skrypt, nawet w pościgu."] : [])], "Terminal");
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
-  function closePanel() { if (!panel) return; panel.h.code = box.value; panel = false; $("c-panel").hidden = true; canvas.focus({ preventScroll: true }); }
+  // ---------- the drone's code ----------
+  const DRONE = {
+    id: "drone", title: "Dron bez pilota", goal: "Dowieź do bazy wszystkie paczki, które da się dowieźć. Nie rozładuj baterii w powietrzu i nie bierz paczek od obcych (from równe \"?\").",
+    gets: "see: dict z tym, co dron widzi w tej chwili (zakładka Dane)", gives: "jeden tool call: {\"tool\": \"grab\", \"id\": \"p1\"} albo {\"tool\": \"home\"}",
+    learned: "agent loop i eval", lesson: "Agent działa w pętli: observation, decyzja, tool call, nowa observation. Tutaj decyduje Twoja funkcja step, a w prawdziwym agencie LLM. Eval puszcza agenta na 10 misjach i mówi, ile zaliczył. Zmieniaj jedną rzecz naraz i patrz na wynik.",
+    see: `{
+  "battery": 72.4,      # procent
+  "carrying": 1,        # paczki na pokładzie, mieszczą się 2
+  "to_base": 9.2,       # koszt powrotu z tego miejsca
+  "last": {"tool": "grab", "id": "p4",
+           "ok": False, "error": "jammed"},   # na starcie None
+  "memory": {},         # Twój dict, trwa całą misję
+  "parcels": [
+    {"id": "p1", "from": "BAR", "note": "zupa, jeszcze ciepła",
+     "kwh": 9,
+     "distance": 14.1,  # koszt lotu do paczki, w procentach
+     "to_base": 18.0}   # koszt lotu z paczki do bazy
+  ]
+}
+
+grab   leci do paczki i ją bierze
+home   leci do bazy, oddaje paczki, ładuje do 100
+       w bazie z pustym lukiem kończy misję`,
+    example: `# Odkurzacz jako agent
+def step(see):
+    if see["bag"] >= 5:
+        return {"tool": "dock"}
+
+    # last: co zwrócił poprzedni tool call
+    seen = see["memory"].setdefault("seen", [])
+    if see["last"] and not see["last"]["ok"]:
+        seen.append(see["last"]["id"])
+
+    rooms = [r for r in see["rooms"] if r["id"] not in seen]
+    if not rooms:
+        return {"tool": "dock"}
+    return {"tool": "clean", "id": rooms[0]["id"]}`,
+    csharp: `record ToolCall(string Tool, string? Id = null);
+
+ToolCall Step(See see) =>
+    see.Bag >= 5 ? new("dock")
+                 : new("clean", see.Rooms.First().Id);
+
+// Pętla jest po stronie silnika:
+while (!done)
+    see = Execute(Step(see));`,
+  };
+  function openDrone() {
+    const h = DRONE, d = pilot.info; h.code ??= d.code; pilot.stop();
+    panel = { h, drone: true, get spot() { return pilot.focus; } }; keys.clear(); wrongLine = null; $("c-panel").dataset.hack = h.id; $("c-panel").classList.add("roomy"); $("c-cases").replaceChildren();
+    $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = `Nowe: ${h.learned}`; $("c-lesson").textContent = h.lesson; $("c-data").hidden = false; tab("data"); brief(h);
+    $("c-test").textContent = "Eval"; $("c-test").classList.remove("go"); $("c-deploy").textContent = "Wypuść"; $("c-deploy").hidden = false; $("c-hint").hidden = d.stars >= 3; $("c-hint").textContent = "Rozwiązanie (połowa nagrody)";
+    tell(d.versions.length ? "" : "Zacznij od Eval. Zobaczysz, co ten kod robi źle, a dron pokaże to na mapie."); versions();
+    box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
+  }
+  function versions() {
+    const d = pilot.info, live = d.flights.length ? ` Na żywo: ${d.flights.filter(Boolean).length} z ${d.flights.length} misji udanych.` : "";
+    $("c-versions").hidden = !d.versions.length; $("c-versions-text").textContent = `Wynik evala po każdej zmianie.${d.released ? ` Nad miastem lata wersja z wynikiem ${d.test_score} z 10 na test set.` : ""}${live}`;
+    $("c-bars").setAttribute("aria-label", `Kolejne wyniki: ${d.versions.join(", ")} z 10`);
+    $("c-bars").replaceChildren(...d.versions.map(v => { const i = document.createElement("i"); i.style.height = `${v * 10}%`; i.textContent = v > 2 ? v : ""; return i; }));
+  }
+  function replay(c, button) { pilot.stop(); pilot.start(c); $("c-cases").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === button)); }
+  async function evaluate() {
+    if (busy) return; lock(true);
+    try {
+      const r = await api("drone-eval", { code: box.value }), h = DRONE; if (!panel) return;
+      wrongLine = r.error?.line ?? null; paint(); pilot.info.versions = r.versions; versions();
+      const buttons = r.cases.map(c => { const li = document.createElement("li"), b = document.createElement("button"); li.className = c.passed ? "ok" : "bad"; b.append(...[c.name, c.why].map(t => { const s = document.createElement("span"); s.textContent = t; return s; })); b.title = "Pokaż ten lot na mapie"; b.onclick = () => replay(c, b); li.append(b); return li; });
+      $("c-cases").replaceChildren(...buttons); if (r.printed) { const li = document.createElement("li"); li.textContent = `print: ${r.printed.trim()}`; $("c-cases").append(li); }
+      const worst = r.cases.findIndex(c => !c.passed), show = worst < 0 ? r.cases.length - 1 : worst;
+      if (r.cases[show]?.trace.length) replay(r.cases[show], buttons[show].firstChild);
+      Sound.play(r.score === r.total ? "win" : r.error ? "wrong" : "hit", r.score || 1);
+      if (r.error) { tell(where(r.error)); return; }
+      h.tries = h.stuck === r.failed ? (h.tries || 0) + 1 : 1; h.stuck = r.failed;
+      const ready = r.score === r.total ? "Zalicza wszystko, co widzisz. Wypuść go: ukryty test set sprawdzi, czy radzi sobie też z misjami, których nie znasz." : r.score >= 6 ? "\nMożesz go już wypuścić (próg to 6 z 10 na ukrytym test set) albo dalej poprawiać." : "";
+      tell(`Dev set: ${r.score} z ${r.total}. ${r.failed ? `${r.tip}${h.tries >= 3 ? `\nSpróbuj tak:\n${r.line}` : ""}` : ""}${ready}`);
+      $("c-versions").scrollIntoView({ block: "end", behavior: calm ? "auto" : "smooth" });
+    } catch (err) { tell(err.message); } finally { lock(false); }
+  }
+  async function release() {
+    if (busy) return; lock(true);
+    try {
+      const r = await api("drone-release", { code: box.value }); if (!panel) return;
+      if (r.error) { wrongLine = r.error.line; paint(); tell(where(r.error)); Sound.play("wrong"); return; }
+      if (!r.released) { tell(`Test set: ${r.score} z ${r.total}. Do wypuszczenia trzeba 6. Których misji nie zaliczył, tego się nie dowiesz, inaczej kod uczyłby się testu na pamięć. Popraw wynik na dev set.`); Sound.play("wrong"); return; }
+      DRONE.code = box.value; closePanel(); Sound.play("win"); pilot.info = await api("drone"); patrolAt = clock + 4; if (r.coins) { data.coins += r.coins; countTo(data.coins); }
+      speak([`Test set: ${r.score} z ${r.total}. ${r.coins ? `Zyskujesz ${r.coins} kWh. ` : ""}Dron startuje i od teraz lata sam, na Twoim kodzie.`,
+        r.score === r.total ? "Każda dowieziona paczka to energia. Wyniki lotów zobaczysz na lądowisku." : "Paczki to energia, ale nie każda misja się uda. Wyniki lotów na żywo zobaczysz na lądowisku. Możesz wrócić z lepszą wersją."], "Lądowisko");
+    } catch (err) { tell(err.message); } finally { lock(false); }
+  }
+  function closePanel() { if (!panel) return; if (panel.drone) pilot.stop(); $("c-panel").classList.remove("roomy"); panel.h.code = box.value; panel = false; $("c-panel").hidden = true; canvas.focus({ preventScroll: true }); }
   function tell(text) { $("c-say").hidden = !text; $("c-say").textContent = text; }
   function cases(report) {
     const names = panel.h.bins;
@@ -665,7 +770,7 @@ const City = (() => {
         const bad = r.cases.find(c => !c.ok), text = `Produkcja padła na: ${bad.label}.`; h.fails = (h.fails || 0) + 1;
         tell(`${text} Cała lista jest niżej.`); closePanel(); startChase(h.fails); shout(`${text} Jadą po Ciebie.`); return;
       }
-      closePanel(); Sound.play("win"); const before = parkMine().name; data = await api("city"); answered = outageOn = false; cine = { ...JOBS[i].spot, t: 3.2, then: () => { countTo(data.coins); speak([r.log, reward(r.coins, before, h)], "Dziennik K."); } };
+      closePanel(); Sound.play("win"); const before = parkMine().name; [data, pilot.info] = await Promise.all([api("city"), api("drone")]); answered = outageOn = false; cine = { ...JOBS[i].spot, t: 3.2, then: () => { countTo(data.coins); speak([r.log, reward(r.coins, before, h)], "Dziennik K."); } };
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
   function reward(coins, before, h) {
@@ -673,9 +778,9 @@ const City = (() => {
     const now = parkMine().name, i = current();
     return `${coins ? `Zyskujesz ${coins} kWh. ` : ""}${now !== before ? `Pod Warsztatem stoi nowe auto: ${now}. ` : ""}${i < 0 ? "Brama, światła i drony słuchają Twojego kodu, dopóki ktoś nie zmieni danych." : "Gdzieś dzwoni kolejny telefon."} W pościgu użyjesz tego haka klawiszem ${data.hacks.findIndex(x => x.id === h.id) + 1}.${""}`;
   }
-  $("c-test").onclick = () => panel.street ? tryStreet() : test(); $("c-deploy").onclick = deploy; $("c-close").onclick = closePanel;
+  $("c-test").onclick = tryCode; $("c-deploy").onclick = () => panel.drone ? release() : deploy(); $("c-close").onclick = closePanel;
   $("c-hint").onclick = async () => {
-    try { const r = await (panel.street ? api("street-hint", { task: panel.h.id, number: hints }) : api("city-hint", { hack: panel.h.id, number: hints })); if (r.hint) { hints++; tell(r.hint); $("c-hint").textContent = hints < 2 ? "Jeszcze jedna" : "Rozwiązanie (połowa nagrody)"; } else tell(`Przepisz ręcznie:\n${r.solution.trim()}`); } catch (err) { tell(err.message); }
+    try { if (panel.drone) { tell(`Przepisz ręcznie:\n${(await api("drone-peek")).solution.trim()}`); return; } const r = await (panel.street ? api("street-hint", { task: panel.h.id, number: hints }) : api("city-hint", { hack: panel.h.id, number: hints })); if (r.hint) { hints++; tell(r.hint); $("c-hint").textContent = hints < 2 ? "Jeszcze jedna" : "Rozwiązanie (połowa nagrody)"; } else tell(`Przepisz ręcznie:\n${r.solution.trim()}`); } catch (err) { tell(err.message); }
   };
 
   // ---------- sound ----------
@@ -713,7 +818,7 @@ const City = (() => {
     if (shown() && data) return;
     await showPlace("city");
     $("line").replaceChildren();
-    try { [data, street] = await Promise.all([api("city"), api("street")]); } catch (err) { shout(err.message); return; }
+    try { [data, street, pilot.info] = await Promise.all([api("city"), api("street"), api("drone")]); patrolAt = clock + 12; } catch (err) { shout(err.message); return; }
     countTo(data.coins); gate.open = done(0) ? 1 : 0; parkMine();
     if (!peds.length) { peds = Array.from({ length: 22 }, (_, i) => { const ring = i % 8, [x, y] = RINGS[ring]; return { ring, i: i % 4, dir: i % 3 ? 1 : -1, x: (x + .5) * T, y: (y + .5 + hash(i) * 4) * T, a: 0, pace: i, color: PAINT[i % 6], id: i, says: SAYS[i] }; }); switchLights(); while (traffic.length < 17) { const c = spawnTraffic(); if (!c) break; traffic.push(c); } }
     canvas.focus({ preventScroll: true });
@@ -722,7 +827,7 @@ const City = (() => {
   leavePlace.city = () => { closePanel(); talk = null; drawTalk(); keys.clear(); };  // a chase waits: hiding in a menu is no escape
   $("go-city").onclick = show;
   // For tests: run the simulation without waiting for frames.
-  const debug = { SPOTS, snapshot, get street() { return street; }, get tags() { return tags; }, listen, startRun, useTool, POSTS, get order() { return run; }, get skids() { return skids; }, get shake() { return shake; }, get broken() { return broken(); }, skip() { outageAt = clock; }, get clock() { return clock; }, me, cam, heat, gate, keys, JOBS, TAPES, solid, lights, get cars() { return cars; }, get traffic() { return traffic; }, get data() { return data; }, get panel() { return panel; }, get talk() { return talk; }, enter, startChase, option, box,
+  const debug = { pilot, SPOTS, snapshot, get street() { return street; }, get tags() { return tags; }, listen, startRun, useTool, POSTS, get order() { return run; }, get skids() { return skids; }, get shake() { return shake; }, get broken() { return broken(); }, skip() { outageAt = clock; }, get clock() { return clock; }, me, cam, heat, gate, keys, JOBS, TAPES, solid, lights, get cars() { return cars; }, get traffic() { return traffic; }, get data() { return data; }, get panel() { return panel; }, get talk() { return talk; }, enter, startChase, option, box,
     run(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); draw(); hud(); } };
   return { show, get shown() { return shown(); }, debug };
 })();

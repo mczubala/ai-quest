@@ -19,6 +19,7 @@ from rich.text import Text
 
 from . import state, ui
 from .city import check_hack, check_outage, load_hacks, load_outages
+from .drone import check_drone
 from .street import check_task, load_tasks
 from .levels import check_level, load_levels
 from .missions import ROOT, Mission, load_all
@@ -358,6 +359,9 @@ def cmd_selfcheck(args) -> None:
         problem = check_task(task)
         ok &= problem is None
         console.print(f"[red]FAIL[/] street/{task.id}: {escape(problem)}" if problem else f"[green]OK[/] street/{task.id}")
+    problem = check_drone()
+    ok &= problem is None
+    console.print(f"[red]FAIL[/] drone: {escape(problem)}" if problem else "[green]OK[/] drone")
     for hack, problem in problems:
         ok &= problem is None
         console.print(f"[red]FAIL[/] city/{hack.id}: {escape(problem)}" if problem else f"[green]OK[/] city/{hack.id}")

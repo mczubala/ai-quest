@@ -24,6 +24,7 @@ from pathlib import Path
 
 from . import sandbox, state
 from .city import load_hacks, load_outages
+from .drone import SKILLS as DRONE_SKILLS
 from .game import Game, JobSave, LevelSave
 from .levels import Level, load_levels
 from .missions import ROOT, Mission, load_all
@@ -146,6 +147,8 @@ def build_report() -> str:
         "| terminal | czego uczy | zrobiony | próby | rozwiązanie podejrzane |",
         "|---|---|---|---|---|",
         *(_task_row(task, game) for task in load_tasks().values()),
+        f"Dron (agent gracza, quest/drone.py): gwiazdki {game.drone.stars}/3, wyniki kolejnych evali {game.drone.versions or 'brak'}, test set {game.drone.test_score}/10, "
+        f"loty na żywo {sum(game.drone.flights)}/{len(game.drone.flights)}, rozwiązanie podejrzane: {'tak' if game.drone.peeked else 'nie'}.",
         f"Własny skrypt gracza: {game.street_script!r}",
         f"Rekord serii kursów: {game.courier_best}. Złapany przez patrol: {sum(e['event'] == 'city_caught' for e in events)}. Kasety: {len(game.cassettes)}.",
         "",
@@ -169,6 +172,8 @@ def build_report() -> str:
         if (game.street if hasattr(hack, "unlocks") else game.city).get(hack.id, LevelSave()).stars:
             for key, gained in hack.skills.items():
                 points[key] = points.get(key, 0) + gained
+    for key, gained in DRONE_SKILLS.items():
+        points[key] = points.get(key, 0) + gained * game.drone.stars
     for job in jobs.values():
         if job.id not in open_jobs:
             for key, gained in job.skills.items():

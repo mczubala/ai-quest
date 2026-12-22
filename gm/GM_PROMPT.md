@@ -85,6 +85,8 @@ Każdy hak, awaria i terminal ma też `gets` (co funkcja dostaje, z przykładem)
 
 Limity w mieście: `goal` do 120 znaków, `lesson` do 300, `log` do 220.
 
+**Dron, `quest/drone.py` i `drone/`.** Agent, którego pisze gracz: `step(see)` zwraca tool call, eval liczy misje z dev set, a wypuszczenie sprawdza ukryty test set. Nie zmieniaj istniejących misji, bo wyniki gracza przestaną być porównywalne. W raporcie zobaczysz, na jakim wyniku stoi. Do tego, co mu nie idzie, możesz dołożyć terminal albo zlecenie.
+
 ## Język
 Po polsku, krótkie zdania, ale terminy techniczne **zawsze po angielsku**, tak jak mówi się w zespole: threshold, score, input, output, response, edge case, default, key, dict, slice, retry, guardrail, tool call, secret, fail. Gracz sam zwrócił uwagę, że spolszczenia brzmią dziwnie.
 - Źle: „kiedy model ma milczeć”, „max z pustej listy wybucha”, „wartość zapasowa”, „próg modelu”.

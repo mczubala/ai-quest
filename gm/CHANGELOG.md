@@ -1,5 +1,10 @@
 # Patch notes
 
+## v4.5 — Własny dron
+- Za Zakładem 9 stoi dron bez pilota. Piszesz mu agenta: funkcja `step` dostaje observation i zwraca tool call.
+- Eval puszcza agenta na 10 misjach i pokazuje na mapie, gdzie się pomylił. Wykres pamięta wynik każdej wersji.
+- Wypuszczenie sprawdza ukryty test set. Potem dron sam lata nad miastem i zarabia, a na lądowisku widać wyniki z żywych lotów.
+
 ## v4.4 — Poprawny kod przechodzi
 - Terminale uznają remisy (dwa auta z tą samą prędkością) i dają się zaliczyć, gdy wszystkie kasety są już zebrane.
 - Hala przyjmuje też `filter`, generator i tuple, a skany mogą wrócić w dowolnej kolejności.

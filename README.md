@@ -29,6 +29,8 @@ You start on the street, seen from above. Walk and drive with WASD or the arrow 
 
 **Terminals.** Cars, people and cassettes in the street are live Python data. A terminal asks for something ("stop the three fastest cars") and your code really does it. Your answer also has to work on a street you cannot see. The six tasks go from a filter, through search by meaning, to tool calling with an allow list. After the first one, Q opens a console anywhere and F runs your saved script, even during a chase.
 
+**The drone.** With all three hacks deployed, a drone without a pilot waits behind the plant, and you write its agent: `step(see)` gets an observation and returns one tool call, in a loop. **Eval** flies it through ten missions, replays any of them over the map and charts the score of every version. **Wypuść** (release) needs 6 of 10 on a hidden test set, and from then on the drone flies paid missions over the city on its own. Its live results are shown next to the offline score. The missions cover capacity, planning for battery, failed tool calls, memory and a prompt injection.
+
 **Outages.** Once all three hacks run, devices start receiving new data: a changed plate format, a sensor that returns `None`, a model that drops a field. You repair your own deployed code without breaking what worked.
 
 **Courier runs** pay a little for deliveries on time, more for a streak, and draw attention from the fourth one. R turns on the car radio. The sound button switches between everything, effects only and silence. All sound is synthesised in the browser.
@@ -80,6 +82,7 @@ levels/<NN-slug>/
 city/<NN-slug>/       same files as a level, plus the phone call and how many cases a test shows
 outages/<NN-slug>/    new data for a hack that is already deployed
 street/<NN-slug>/     terminal task: task.toml, code.py, solution.py, also/
+drone/                the drone's first code, a solution and other correct ones
 workshop/<NN-slug>/
     job.toml        ticket, lesson, commands, hints, diary entry
     files/          copied into the project when the job starts
@@ -95,8 +98,10 @@ quest/
     city.py         hacks and outages: test, deploy; courier runs, cassettes
     street.py       terminal tasks and the player's own script
     play_street.py  separate process that runs them on a snapshot of the street
+    drone.py        the drone: missions, eval on a dev set, release on a test set, live flights
+    play_drone.py   separate process that simulates its missions
     workshop.py     the project on disk, terminal commands, CI
-    web/            the page: city (city.js), its picture (art.js) and sound (audio.js), canvas hall, timeline, editor, line explanations
+    web/            the page: city (city.js), its picture (art.js), drone (drone.js) and sound (audio.js), canvas hall, timeline, editor, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)

@@ -43,6 +43,19 @@ class JobSave:
 
 
 @dataclass
+class DroneSave:
+    """The agent the player writes (quest/drone.py)."""
+    code: str = ""
+    released: str = ""  # the version that flies over the city
+    stars: int = 0
+    peeked: bool = False
+    test_score: int = 0
+    versions: list[int] = field(default_factory=list)  # dev set score of every eval, oldest first
+    flights: list[bool] = field(default_factory=list)  # live missions of the released version
+    flown_at: float = 0
+
+
+@dataclass
 class Game:
     coins: float = 0
     levels: dict[str, LevelSave] = field(default_factory=dict)
@@ -56,6 +69,7 @@ class Game:
     courier_best: int = 0  # longest run of deliveries on time
     street: dict[str, LevelSave] = field(default_factory=dict)  # terminal tasks, one star when solved
     street_script: str = ""  # the player's own script, run with one key
+    drone: DroneSave = field(default_factory=DroneSave)
 
     @classmethod
     def load(cls) -> "Game":
@@ -66,6 +80,7 @@ class Game:
         raw["street"] = {k: LevelSave(**v) for k, v in raw.get("street", {}).items()}
         raw["city"] = {k: LevelSave(**v) for k, v in raw.get("city", {}).items()}
         raw["jobs"] = {k: JobSave(**v) for k, v in raw.get("jobs", {}).items()}
+        raw["drone"] = DroneSave(**raw.get("drone", {}))
         return cls(**raw)
 
     def store(self) -> None:
