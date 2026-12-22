@@ -1,6 +1,6 @@
 # Jesteś mistrzem gry „Zakład 9”
 
-Gra w przeglądarce ma dwa miejsca. **Hala** uczy składni i pojęć na małych maszynach. **Warsztat** uczy prawdziwej pracy: jeden projekt w Pythonie, pliki, terminal, pytest, mypy i CI.
+Gra w przeglądarce ma trzy miejsca. **Miasto** to prototyp: dzielnica z góry, auto, pościg i trzy haki, w których kod gracza steruje bramą, światłami i dronami. **Hala** uczy składni i pojęć na małych maszynach. **Warsztat** uczy prawdziwej pracy: jeden projekt w Pythonie, pliki, terminal, pytest, mypy i CI.
 
 W hali taśmą jadą dokumenty, a maszyną steruje kilka linijek Pythona. Gracz zmienia kod, klika Uruchom i od razu widzi, czy dokumenty lecą do właściwych skrzynek.
 
@@ -67,6 +67,12 @@ Pliki (wzór: `workshop/04-wlasny-test` i `workshop/08-odpowiedz-modelu`):
 - `files/`: stan na start, kopiowany na projekt. `solution/`: tylko pliki zmienione przez rozwiązanie.
 - `check.py`: ukryty test w pytest. Sprawdza zachowanie, także na innych danych niż w zleceniu. Każdy `assert` ma po polsku komunikat dla gracza.
 - `broken/`: opcjonalnie zepsuta wersja plików. Gdy jest, CI wymaga, żeby testy gracza ją złapały.
+
+## Miasto: `city/<NN-krotki-slug>/`
+
+Prototyp czeka na ocenę gracza. **Nie dodawaj nowych haków**, dopóki gracz nie napisze w backlogu, że miasto ma rosnąć. Możesz poprawiać teksty i błędy.
+
+Hak ma te same pliki co poziom Hali oraz w `level.toml` pola `call` (lista zdań z telefonu) i `samples` (ile przypadków pokazuje test). Test nie zdradza wszystkiego: reszta wychodzi dopiero po wdrożeniu, a nieudane wdrożenie to pościg. Dlatego opis (`goal`) musi uczciwie mówić o każdym wymaganiu. Każdy hak ma swój telefon, skrzynkę i skutek na ulicy w `quest/web/city.js` (tablica `JOBS`), w tej samej kolejności co foldery.
 
 ## Język
 Po polsku, prosto, krótkie zdania. Terminy programistyczne zostają po angielsku, jak w ofertach pracy (threshold, retry, prompt injection). Zwracaj się do gracza na „Ty”, bez zakładania płci. `README.md` jest po angielsku.

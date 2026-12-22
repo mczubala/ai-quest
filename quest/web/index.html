@@ -11,12 +11,30 @@
 <body>
 <header>
   <h1>Zakład 9</h1>
-  <div class="places"><button id="go-hall" class="on">Hala</button><button id="go-bench">Warsztat</button></div>
+  <div class="places"><button id="go-city">Miasto</button><button id="go-hall">Hala</button><button id="go-bench">Warsztat</button></div>
   <nav id="line" aria-label="Maszyny i zlecenia"></nav>
   <button id="shop-open" class="energy"><b id="coins">0</b> kWh <small id="rate"></small></button>
   <button id="sound">Dźwięk</button>
 </header>
-<main id="hall">
+<main id="city" hidden>
+  <canvas id="streets" tabindex="0" aria-label="Miasto z góry. Ruch: WASD albo strzałki. Użyj: E."></canvas>
+  <p id="c-goal" class="hud"></p>
+  <p id="c-heat" class="hud" hidden></p>
+  <p id="c-banner" class="hud" role="status" aria-live="polite" hidden></p>
+  <p id="c-prompt" class="hud" hidden></p>
+  <div id="c-talk" hidden><b id="c-who"></b><p id="c-line" aria-live="polite"></p><button id="c-more">Dalej (E)</button></div>
+  <section id="c-panel" aria-label="Kod urządzenia" hidden>
+    <h2 id="c-title"></h2><p id="c-what"></p>
+    <div class="lesson"><h3 id="c-learned"></h3><p id="c-lesson"></p>
+      <div class="tabs"><button data-ctab="example">Przykład</button><button data-ctab="csharp">To samo w C#</button></div><pre id="c-example"></pre></div>
+    <div class="editor numbered"><div id="c-paint" aria-hidden="true"></div><textarea id="c-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Kod urządzenia"></textarea></div>
+    <p id="c-explain" class="note"></p>
+    <div class="actions"><button id="c-test">Testuj</button><button id="c-deploy" class="go">Wdróż</button><button id="c-hint">Podpowiedź</button><button id="c-close">Odejdź</button></div>
+    <p id="c-say" role="status" aria-live="polite"></p>
+    <ul id="c-cases"></ul>
+  </section>
+</main>
+<main id="hall" hidden>
   <section class="stage">
     <div class="goal"><div><h2 id="title"></h2><p id="goal"></p></div><p id="heat" class="heat" hidden></p></div>
     <canvas id="factory" aria-label="Hala: taśma z dokumentami, maszyna i skrzynki"></canvas>
@@ -89,6 +107,7 @@
 <script src="/shared.js"></script>
 <script src="/factory.js"></script>
 <script src="/bench.js"></script>
+<script src="/city.js"></script>
 <script src="/game.js"></script>
 </body>
 </html>

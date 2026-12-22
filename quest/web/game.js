@@ -60,7 +60,7 @@ function countTo(target) {
 }
 function drawTop() {
   countTo(world.coins); $("rate").textContent = world.per_hour ? `+${world.per_hour}/h` : "";
-  if (!Bench.shown) $("line").replaceChildren(...world.levels.map((lv, i) => {
+  if (!$("hall").hidden) $("line").replaceChildren(...world.levels.map((lv, i) => {
     const b = document.createElement("button");
     b.innerHTML = `${i + 1}<small>${lv.stars ? pips(lv.stars) : ""}</small>`;
     b.title = !lv.open ? "Napraw najpierw poprzednią maszynę" : lv.incident ? `${lv.title} (incydent: stoi, aż naprawisz ją w trybie awaryjnym)` : lv.hard ? `${lv.title} (tryb awaryjny zaliczony)` : lv.title;
@@ -195,7 +195,8 @@ $("hint").onclick = async () => {
   else if (hints === 2) { say(level.hint); $("hint").textContent = level.stars ? "Pokaż rozwiązanie" : "Rozwiązanie (niższa ocena)"; }
   else { const { solution } = await api("peek", { level: level.id }); $("printed").hidden = false; $("printed").textContent = solution; say("Rozwiązanie jest pod przyciskami. Przepisz je ręcznie, wtedy zostanie w głowie."); }
 };
-$("go-hall").onclick = async () => { if (!Bench.shown) return; Bench.hide(); await refresh(); };
+leavePlace.hall = () => endHard();
+$("go-hall").onclick = async () => { await showPlace("hall"); await refresh(); };
 $("sound").onclick = () => { Sound.on = !Sound.on; localStorage.sound = Sound.on ? "on" : "off"; $("sound").classList.toggle("off", !Sound.on); Sound.play("hit"); };
 $("sound").classList.toggle("off", !Sound.on);
 
@@ -215,7 +216,9 @@ $("shop-close").onclick = () => $("shop").close();
     world = await api("state");
     const todo = world.levels.find(l => l.incident) || world.levels.find(l => l.open && !l.stars) || world.levels.at(-1);
     await open(todo.id);
-    if (location.hash === "#warsztat") await Bench.show();
+    if (location.hash === PLACES.bench) await Bench.show();
+    else if (location.hash === PLACES.hall) $("go-hall").click();
+    else await City.show();
     if (world.earned > 0 && !world.incident) say(`Gdy Cię nie było, hala wyprodukowała ${world.earned} kWh.`, "good");
   } catch (err) { say(err.message, "bad"); }
 })();

@@ -1,6 +1,6 @@
 # Zakład 9 (AI Quest)
 
-A graphical game that teaches Python and AI engineering from zero. You work the night shift in an underground data plant that was shut down in 1994 and is somehow still running. Documents ride a belt into a machine, and a few lines of Python decide where they end up. The machine is broken. You fix the code, press Run and watch what happens.
+A graphical game that teaches Python and AI engineering from zero. You drive around a rainy district at night and work the night shift in an underground data plant that was shut down in 1994 and is somehow still running. Documents ride a belt into a machine, and a few lines of Python decide where they end up. The machine is broken. You fix the code, press Run and watch what happens.
 
 It is written for a .NET developer who wants to become an AI Engineer, so every level also shows the same idea in C#. The game text is in Polish. Programming terms stay in English, the way job offers use them.
 
@@ -14,7 +14,20 @@ cd ai-quest
 uv run quest
 ```
 
-The game opens in your browser at `http://localhost:8421`. Keep the terminal window open while you play.
+The game opens in your browser at `http://localhost:8421`. Keep the terminal window open while you play. It has three places: the city, the hall and the workshop.
+
+### The city (prototype)
+
+You start on the street, seen from above. Walk and drive with WASD or the arrow keys, press E to use things or take a car, and Space for the handbrake.
+
+1. Answer the ringing phone, then drive to the device it talks about.
+2. Fix its Python. **Testuj** (test) shows only the first few cases and is always safe.
+3. **Wdróż** (deploy) runs every case. If one fails, patrol cars come for you, and you have to lose them before you can try again.
+4. A deployed fix changes the street: the gate lifts, the lights clear the queue, the drones stop chasing the wrong people.
+
+New cars come only from deployed code. Workshop and plant are buildings on the map, and the buttons at the top still open them directly.
+
+### The hall
 
 1. Press **Uruchom** (Run) and see what goes wrong.
 2. Change the code. Click any line to read what it does in plain Polish.
@@ -55,6 +68,7 @@ levels/<NN-slug>/
     code.py         the broken machine the player starts with
     solution.py     the simplest fix, its length sets the third star
     world.py        feeds documents to the player's function and reports each trip
+city/<NN-slug>/       same files as a level, plus the phone call and how many cases a test shows
 workshop/<NN-slug>/
     job.toml        ticket, lesson, commands, hints, diary entry
     files/          copied into the project when the job starts
@@ -67,8 +81,9 @@ quest/
     levels.py       loads levels and runs player code in a separate process
     play_level.py   that process: runs player code and records every line it executes
     factory.py      helpers for world.py
+    city.py         hacks: test, deploy, cassettes
     workshop.py     the project on disk, terminal commands, CI
-    web/            the page: canvas hall, timeline, editor, line explanations
+    web/            the page: city (city.js), canvas hall, timeline, editor, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)
@@ -82,6 +97,6 @@ On macOS your code runs under `sandbox-exec` with no network, no file writes out
 |---|---|
 | `quest` | opens the game |
 | `quest wish "..."` | tells the game master what you want |
-| `quest selfcheck` | quality gate for all levels, jobs and missions |
+| `quest selfcheck` | quality gate for all levels, hacks, jobs and missions |
 | `quest gm run \| report \| install \| uninstall` | game master |
 | `quest mission`, `quest status`, `quest submit`, `quest hint`, `quest review` | the older terminal missions in `content/`: 15–40 minute tasks in your own editor, for later |

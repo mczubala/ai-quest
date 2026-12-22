@@ -1,5 +1,12 @@
 # Patch notes
 
+## v4.0 — Miasto (prototyp)
+- Gra zaczyna się na ulicy. Dzielnica z góry, noc, deszcz, ruch uliczny. Chodzisz, jeździsz i zabierasz auta (WASD albo strzałki, E, spacja).
+- Trzy telefony, trzy haki: brama na moście, światła i drony. Po wdrożeniu Twój kod naprawdę nimi steruje.
+- Test pokazuje tylko kilka przypadków. Gdy wdrożony kod padnie na produkcji, rusza pościg. Najpierw go zgub, potem poprawiaj.
+- Nowe auta dostajesz tylko za wdrożony kod. W mieście leży też 10 kaset po 40 kWh.
+- Warsztat i Zakład 9 stoją na mapie, a przyciski na górze działają jak dotąd.
+
 ## v3.0 — Warsztat
 - Obok hali jest Warsztat: prawdziwy projekt w Pythonie z plikami, terminalem, pytest, mypy i CI. Leży w `player/ora`, więc możesz go też otworzyć w swoim edytorze.
 - 8 zleceń z codziennej pracy: traceback, moduły, czerwone testy, własny test przed naprawą, type hints, cicha usterka, klucz API i odpowiedzi modelu w Pydantic.

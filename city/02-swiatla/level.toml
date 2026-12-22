@@ -1,0 +1,29 @@
+title = "Czerwone bez końca"
+call = ["Przejechałeś. Dobrze.", "Skrzyżowanie za mostem stoi od rana. Światła dają zielone tylko ulicy wschód-zachód, choćby nikt nią nie jechał.", "Szafka świateł jest na rogu. Zielone ma dostać dłuższa kolejka."]
+goal = "Zielone dostaje dłuższa kolejka. Przy remisie jedzie north."
+log = "Światła za mostem sterują ruchem, którego nie ma. Kiedyś stałem tam godzinę. Nikt nie jechał. Ktoś jednak liczył."
+fail_tip = "north i east to liczby aut w kolejkach. Porównaj je w if. Remis należy do north, więc użyj >=."
+hint = "if north >= east: i pod spodem return \"north\". Ostatnia linia zostaje."
+learned = "dwa parametry i >="
+lesson = "Funkcja może dostać kilka wartości. Porównujesz je i oddajesz decyzję. Najwięcej usterek siedzi na granicy: co, gdy są równe? Zdecyduj o tym świadomie, wybierając > albo >=."
+example = '''
+def wygrywa(gospodarze, goscie):
+    if gospodarze > goscie:
+        return "gospodarze"
+    return "goście lub remis"
+
+wygrywa(2, 2)   # "goście lub remis"'''
+csharp = '''
+string Winner(int home, int away)
+    => home > away ? "home" : "away";
+
+# Jedna linia w Pythonie:
+"home" if home > away else "away"'''
+samples = 3
+
+[bins]
+north = "Zielone: north"
+east = "Zielone: east"
+
+[skills]
+python_idioms = 1

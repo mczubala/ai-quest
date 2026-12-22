@@ -1,0 +1,27 @@
+title = "Brama na moście"
+call = ["Nie odkładaj. Masz auto K. i jego tablice.", "Brama na moście czyta tablice kamerą. Raz widzi małe litery, raz spację na końcu. Dla niej to obcy.", "Skrzynka sterująca stoi przy nabrzeżu. Popraw kod, a przejedziesz na wschód."]
+goal = "Brama ma poznać tablicę z listy, także z małych liter i ze spacjami."
+log = "Brama na moście przestała mnie wpuszczać w marcu. Tablice się zgadzały. To ja przestałem się zgadzać."
+fail_tip = "Zanim porównasz tablicę z listą, wyczyść ją: strip usuwa spacje z brzegów, upper robi wielkie litery."
+hint = "return plate.strip().upper() in ALLOWED"
+learned = "metody tekstu: strip i upper"
+lesson = "Dane z kamery, formularza i modelu są brudne. Czyści się je na wejściu, zanim cokolwiek porównasz. Metody tekstu oddają nowy tekst, więc można je łączyć kropkami."
+example = '''
+miasto = "  gdynia "
+
+miasto.strip()            # "gdynia"
+miasto.strip().title()    # "Gdynia"
+miasto                    # nadal "  gdynia "'''
+csharp = '''
+city.Trim().ToUpperInvariant();
+
+// strip to Trim, upper to ToUpper.
+// Tekst też jest niezmienny.'''
+samples = 3
+
+[bins]
+open = "Otwarta"
+closed = "Zamknięta"
+
+[skills]
+python_idioms = 1

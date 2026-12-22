@@ -23,8 +23,9 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import sandbox, state
+from .city import load_hacks
 from .game import Game, JobSave, LevelSave
-from .levels import load_levels
+from .levels import Level, load_levels
 from .missions import ROOT, Mission, load_all
 from .state import Save
 from .workshop import Job, load_jobs
@@ -32,7 +33,7 @@ from .workshop import Job, load_jobs
 WORKTREE = ROOT / ".gm-worktree"
 RUNS = state.STATE / "gm_runs.jsonl"
 LOCK = state.STATE / "gm.lock"
-ALLOWED = ("levels/", "workshop/", "content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "README.md")
+ALLOWED = ("levels/", "workshop/", "city/", "content/", "gm/", "quest/", "tests/", "pyproject.toml", "uv.lock", "README.md")
 GM_IDENTITY = ["-c", "user.name=AI Quest Game Master", "-c", "user.email=gm@ai-quest.local"]
 PLIST = Path.home() / "Library/LaunchAgents/com.aiquest.gm.plist"
 CLAUDE_TIMEOUT = 40 * 60
@@ -95,6 +96,12 @@ def _job_row(job: Job, game: Game, events: list[dict], feedback: list[dict]) -> 
     return f"| {job.id} | {job.learned} | {'tak' if saved.done else '-'} | {saved.runs} | {commands} | {'tak' if saved.peeked else '-'} | {rates or '-'} |"
 
 
+def _hack_row(hack: Level, game: Game, events: list[dict]) -> str:
+    saved = game.city.get(hack.id, LevelSave())
+    tests = sum(1 for e in events if e["event"] == "city_test" and e.get("hack") == hack.id)
+    return f"| {hack.id} | {hack.learned} | {'tak' if saved.stars else '-'} | {saved.runs} | {tests} | {'tak' if saved.peeked else '-'} |"
+
+
 def build_report() -> str:
     save, missions, events, feedback = Save.load(), load_all(), _events(), _feedback()
     since = date.today() - timedelta(days=14)
@@ -124,6 +131,12 @@ def build_report() -> str:
         "|---|---|---|---|---|---|---|",
         *(_job_row(job, game, events, feedback) for job in jobs.values()),
         "",
+        "## Miasto (prototyp)",
+        "| hak | czego uczy | wdrożony | wdrożenia | testy | rozwiązanie podejrzane |",
+        "|---|---|---|---|---|---|",
+        *(_hack_row(hack, game, events) for hack in load_hacks().values()),
+        f"Złapany przez patrol: {sum(e['event'] == 'city_caught' for e in events)}. Kasety: {len(game.cassettes)}.",
+        "",
         "## Stare misje w terminalu (nie dodawaj nowych)",
         "| id | status | podejścia | podpowiedzi | minuty | uruchomienia testów | ocena |",
         "|---|---|---|---|---|---|---|",
@@ -139,6 +152,10 @@ def build_report() -> str:
     for lv in levels.values():
         if lv.id not in unfinished:
             for key, gained in lv.skills.items():
+                points[key] = points.get(key, 0) + gained
+    for hack in load_hacks().values():
+        if game.city.get(hack.id, LevelSave()).stars:
+            for key, gained in hack.skills.items():
                 points[key] = points.get(key, 0) + gained
     for job in jobs.values():
         if job.id not in open_jobs:

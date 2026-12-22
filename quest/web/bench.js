@@ -163,15 +163,13 @@ const Bench = (() => {
   $("b-editor").onclick = async () => { try { await flush(); await api("editor"); } catch (err) { tell(err.message); } };
 
   const shown = () => !$("bench").hidden;
-  function swap(on) { $("bench").hidden = !on; $("hall").hidden = on; $("go-bench").classList.toggle("on", on); $("go-hall").classList.toggle("on", !on); history.replaceState(null, "", on ? "#warsztat" : "/"); }
   async function show() {
     if (shown()) return;
-    endHard();
-    swap(true);
+    await showPlace("bench");
     try { await load(); if (!$("b-out").childElementCount) print("To prawdziwy projekt w folderze player/ora. Polecenia działają naprawdę, bez dostępu do sieci.", "far"); }
     catch (err) { tell(err.message); }
   }
-  async function hide() { if (dirty) save(); swap(false); }
+  leavePlace.bench = flush;
   $("go-bench").onclick = () => show();
-  return { get shown() { return shown(); }, show, hide };
+  return { get shown() { return shown(); }, show };
 })();

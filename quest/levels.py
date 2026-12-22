@@ -30,6 +30,8 @@ class Level:
     bins: dict[str, str]  # bin name returned by code -> label on the box
     skills: dict[str, int]
     dir: Path
+    call: tuple[str, ...] = ()  # city only: what the voice on the phone says
+    samples: int = 0  # city only: how many cases a dry run shows, the rest wait in production
 
     @property
     def code(self) -> str:
@@ -44,9 +46,9 @@ class Level:
         return code_lines(self.solution)
 
 
-def load_levels() -> dict[str, Level]:
+def load_levels(folder: Path = LEVELS) -> dict[str, Level]:
     levels = {}
-    for path in sorted(LEVELS.glob("*/level.toml")):
+    for path in sorted(folder.glob("*/level.toml")):
         data = tomllib.loads(path.read_text())
         levels[path.parent.name] = Level(id=path.parent.name, dir=path.parent, **data)
     return levels

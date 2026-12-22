@@ -51,6 +51,8 @@ class Game:
     paid_until: float = field(default_factory=time.time)
     jobs: dict[str, JobSave] = field(default_factory=dict)
     project_job: str = ""  # the job whose files are already in player/ora
+    city: dict[str, LevelSave] = field(default_factory=dict)  # hacks in the city, one star when deployed
+    cassettes: list[int] = field(default_factory=list)  # tapes found in the streets
 
     @classmethod
     def load(cls) -> "Game":
@@ -58,6 +60,7 @@ class Game:
             return cls()
         raw = json.loads(SAVE.read_text())
         raw["levels"] = {k: LevelSave(**v) for k, v in raw["levels"].items()}
+        raw["city"] = {k: LevelSave(**v) for k, v in raw.get("city", {}).items()}
         raw["jobs"] = {k: JobSave(**v) for k, v in raw.get("jobs", {}).items()}
         return cls(**raw)
 

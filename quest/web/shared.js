@@ -53,3 +53,13 @@ function editorKeys(box, onRun) {
     }
   });
 }
+
+// ---------- places ----------
+const PLACES = { city: "#miasto", hall: "#hala", bench: "#warsztat" };
+const leavePlace = {};  // what a place does before it is hidden
+async function showPlace(name) {
+  const from = Object.keys(PLACES).find(p => !$(p).hidden);
+  if (from !== name) await leavePlace[from]?.();
+  for (const p of Object.keys(PLACES)) { $(p).hidden = p !== name; $(`go-${p}`).classList.toggle("on", p === name); }
+  history.replaceState(null, "", PLACES[name]);
+}

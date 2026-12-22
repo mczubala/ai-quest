@@ -1,0 +1,31 @@
+title = "Pewny na 31 procent"
+call = ["Drony nad wschodnią dzielnicą gonią każdego. Biorą najbardziej podejrzaną twarz, nawet gdy model jest pewny na 31 procent.", "Czasem kamera nie widzi nikogo i dron głupieje.", "Nadajnik jest w parku. Naucz je odpuszczać."]
+goal = "Dron goni od pewności 0.8. Poniżej albo gdy nikogo nie widzi, oddaje None."
+log = "Nauczyłem drony odpuszczać. Następnej nocy ORA zapytała, po co. Pierwszy raz zapytała o cokolwiek."
+fail_tip = "Dwa wyjścia awaryjne: pusta lista (if not sightings) przed max i za mała pewność (best[\"score\"] < 0.8) po nim. W obu oddaj None."
+hint = "Na początku: if not sightings: return None. Po linii z max: if best[\"score\"] < 0.8: return None."
+learned = "kiedy model ma milczeć"
+lesson = "max z key wybiera element z najwyższą wartością, ale zawsze kogoś wybierze. Dobry system AI umie powiedzieć „nie wiem”: poniżej progu oddaje None. A max z pustej listy wybucha, więc sprawdź ją wcześniej."
+example = '''
+oceny = [{"film": "A", "ile": 3}, {"film": "B", "ile": 5}]
+
+naj = max(oceny, key=lambda o: o["ile"])
+naj["film"]    # "B"
+
+if not oceny:  # pusta lista
+    return None'''
+csharp = '''
+var best = sightings.MaxBy(s => s.Score);
+if (best is null || best.Score < 0.8) return null;
+
+# lambda s: s["score"] to s => s.Score
+# MaxBy odda null, a max rzuci ValueError.'''
+samples = 3
+
+[bins]
+chase = "Pościg"
+ignore = "Odpuszcza"
+
+[skills]
+evals = 1
+ai_security = 1
