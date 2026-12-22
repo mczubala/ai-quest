@@ -13,8 +13,7 @@ import time
 from pathlib import Path
 
 from . import sandbox, state
-from .city import load_hacks
-from .game import Game, LevelSave, Refused
+from .game import Game, Refused
 from .levels import check_also
 from .missions import ROOT
 from .play_drone import COST, MAX_STEPS, cost
@@ -129,13 +128,9 @@ def _code(name: str) -> str:
     return (FOLDER / name).read_text()
 
 
-def _open(game: Game) -> bool:
-    return all(game.city.get(k, LevelSave()).stars for k in load_hacks())
-
-
 def _enter() -> Game:
     game = Game.load()
-    if not _open(game):
+    if not game.district_runs:
         raise Refused("Najpierw uruchom całą dzielnicę: bramę, światła i drony.")
     return game
 
@@ -143,7 +138,7 @@ def _enter() -> Game:
 def view() -> dict:
     game = Game.load()
     mine = game.drone
-    return {"open": _open(game), "base": BASE, "code": mine.code or _code("code.py"), "released": bool(mine.released), "stars": mine.stars,
+    return {"open": game.district_runs, "base": BASE, "code": mine.code or _code("code.py"), "released": bool(mine.released), "stars": mine.stars,
             "versions": mine.versions, "flights": mine.flights, "test_score": mine.test_score}
 
 

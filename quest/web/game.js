@@ -149,7 +149,7 @@ async function win(report) {
   await wait(report.coins ? 700 : 0); drawTop(); $("hard").hidden = false; tab("example");
   if (!report.first_win && !report.coins) return;
   await wait(900);
-  const i = world.levels.findIndex(l => l.id === id), next = world.levels[i + 1];
+  const i = world.levels.findIndex(l => l.id === id), todo = l => l.open && !l.stars, next = world.levels.slice(i + 1).find(todo) || world.levels.find(todo);
   $("stars").replaceChildren(...report.stars.map((on, n) => { const m = document.createElement("i"); if (on) { setTimeout(() => { m.className = "on"; Sound.play("mark", n + 1); }, 420 + n * 330); } return m; }));
   $("stars").setAttribute("role", "img"); $("stars").setAttribute("aria-label", `Ocena ${report.stars.filter(Boolean).length} z 3`);
   $("win-title").textContent = next ? "Maszyna ruszyła" : "Cała hala pracuje";
@@ -159,8 +159,11 @@ async function win(report) {
   $("win-log").hidden = !report.first_win;
   document.querySelectorAll("[data-rate]").forEach(b => { b.classList.remove("on"); b.disabled = false; b.onclick = () => { api("rate", { level: id, rating: b.dataset.rate }); document.querySelectorAll("[data-rate]").forEach(x => { x.disabled = true; }); b.classList.add("on"); }; });
   $("next").hidden = !next; $("next").onclick = () => open(next.id);
-  $("win").show(); (next ? $("next") : $("stay")).focus();
+  $("win-back").hidden = !comeBack; $("next").classList.toggle("go", !comeBack); $("win-back").onclick = () => { const go = comeBack; comeBack = null; $("win").close(); go(); };
+  $("win").show(); (comeBack ? $("win-back") : next ? $("next") : $("stay")).focus();
 }
+
+let comeBack = null;  // the mission that sent the player here
 
 // ---------- emergency mode ----------
 const HEAT = 90;
@@ -201,11 +204,14 @@ $("hint").onclick = async () => {
   else { const { solution } = await api("peek", { level: level.id }); $("printed").hidden = false; $("printed").textContent = solution; say("Rozwiązanie jest pod przyciskami. Przepisz je ręcznie, wtedy zostanie w głowie."); }
 };
 leavePlace.hall = () => endHard();
+/** From a mission in the city to the machine that prepares for it. `back` returns there after the win. */
+async function goToMachine(id, back) { await showPlace("hall"); await refresh(); await open(id); comeBack = back; }
 $("go-hall").onclick = async () => { await showPlace("hall"); await refresh(); };
 $("sound").onclick = () => Sound.next();
 Sound.label();
 
 function drawShop() {
+  $("shop-title").textContent = "Rozdzielnia"; $("shop-text").textContent = "Energią z naprawionych maszyn włączasz kolejne części zakładu. Każda zwiększa produkcję o 25%.";
   $("goods").replaceChildren(...world.shop.map(s => {
     const b = document.createElement("button"), pic = document.createElement("canvas"), row = document.createElement("span");
     Factory.picture(s.id, pic); row.textContent = s.owned ? "Włączone" : `${s.price} kWh`; b.append(pic, s.name, row); b.disabled = s.owned || world.coins < s.price;
@@ -213,7 +219,7 @@ function drawShop() {
     return b;
   }));
 }
-$("shop-open").onclick = () => { drawShop(); $("shop").showModal(); };
+$("shop-open").onclick = () => { if (City.shown) City.garage(); else drawShop(); $("shop").showModal(); };
 $("shop-close").onclick = () => $("shop").close();
 
 (async () => {

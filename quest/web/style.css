@@ -165,6 +165,8 @@ body.emergency .lesson,body.emergency #hint,body.emergency .tape{visibility:hidd
 #c-panel{position:absolute;inset:0 0 0 auto;width:min(620px,100%);padding:20px 22px;background:var(--oil);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:10px;overflow:auto;animation:open .25s ease-out}
 #c-panel h2{font-size:34px}
 #c-panel .numbered{flex:1 0 190px;border-width:1px}
+#c-warm{font-size:15px;color:var(--dim)}#c-warm button{padding:4px 10px;margin:0 6px 4px 0;font-size:15px}
+#goods small{color:var(--dim);font-size:14px;line-height:1.35}
 #c-panel .note{padding:0;min-height:22px}
 #c-example{white-space:pre-wrap;overflow-wrap:anywhere}
 #c-say{white-space:pre-wrap;padding:9px 12px;background:var(--soot)}

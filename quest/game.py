@@ -18,6 +18,20 @@ HARD_PENALTY = 25
 INCIDENT_DAYS = 3  # a machine fixed this long ago, never fixed in emergency mode, breaks down again
 SHOP = {"lamps": ("Oświetlenie hali", 150), "fan": ("Wentylacja", 400), "tapes": ("Ściana taśm", 800),
         "cat": ("Miska dla kota", 1500), "radio": ("Nasłuch radiowy", 3000), "reactor": ("To pod podłogą", 6000)}
+GARAGE = {  # name, what it does, price; the effects live in quest/web/city.js
+    "tires": ("Opony deszczowe", "Auto trzyma się drogi na mokrym", 400),
+    "neon": ("Neon pod podwoziem", "Nic nie daje. Wygląda", 500),
+    "armor": ("Stalowa rama", "Zderzenia bolą o połowę mniej", 800),
+    "turbo": ("Turbo", "Lepsze przyspieszenie i 15% szybciej", 1200),
+    "scanner": ("Skaner patroli", "Pościg gubi trop 2 s szybciej", 1800),
+}
+# Machines that teach what a mission needs. They open together with the missions, out of order.
+WARMUPS = {
+    "note": ("05-f-string", "07-petla-for"),
+    "guard": ("03-lista-in", "06-dict-get"),
+    "drone": ("06-dict-get", "08-comprehension"),
+    "case": ("07-petla-for", "09-rag-top-3"),
+}
 
 
 class Refused(Exception):
@@ -71,6 +85,17 @@ class CaseSave:
 
 
 @dataclass
+class RivalSave:
+    """The rival drone (quest/rival.py). Its two parts are "note" (the attack) and "guard" (the defence)."""
+    code: dict[str, str] = field(default_factory=dict)
+    versions: dict[str, list[int]] = field(default_factory=dict)  # eval scores, oldest first
+    peeked: list[str] = field(default_factory=list)
+    landed: bool = False  # note() brought it down
+    taken: bool = False  # and the player picked it up
+    stars: int = 0  # for guard()
+
+
+@dataclass
 class Game:
     coins: float = 0
     levels: dict[str, LevelSave] = field(default_factory=dict)
@@ -86,6 +111,8 @@ class Game:
     street_script: str = ""  # the player's own script, run with one key
     drone: DroneSave = field(default_factory=DroneSave)
     case: CaseSave = field(default_factory=CaseSave)
+    rival: RivalSave = field(default_factory=RivalSave)
+    garage: list[str] = field(default_factory=list)  # car parts bought with energy
 
     @classmethod
     def load(cls) -> "Game":
@@ -98,6 +125,7 @@ class Game:
         raw["jobs"] = {k: JobSave(**v) for k, v in raw.get("jobs", {}).items()}
         raw["drone"] = DroneSave(**raw.get("drone", {}))
         raw["case"] = CaseSave(**raw.get("case", {}))
+        raw["rival"] = RivalSave(**raw.get("rival", {}))
         return cls(**raw)
 
     def store(self) -> None:
@@ -112,6 +140,17 @@ class Game:
         due = [(s.fixed_on, k) for k, s in self.levels.items()
                if s.stars and not s.hard and s.fixed_on and (today - date.fromisoformat(s.fixed_on)).days >= INCIDENT_DAYS]
         return min(due)[1] if due else None
+
+    @property
+    def district_runs(self) -> bool:
+        """Every hack is deployed. This opens the missions."""
+        return all(self.city.get(k, LevelSave()).stars for k in load_levels(state.ROOT / "city"))
+
+    def warmups(self) -> dict[str, list[dict]]:
+        """For every mission, the machines the player should fix first and has not yet."""
+        levels = load_levels()
+        return {mission: [{"id": k, "title": levels[k].title, "learned": levels[k].learned} for k in needed
+                          if k in levels and not self.levels.get(k, LevelSave()).stars] for mission, needed in WARMUPS.items()}
 
     @property
     def per_hour(self) -> float:
@@ -133,10 +172,11 @@ class Game:
         return earned
 
     def unlocked(self, levels: dict[str, Level]) -> list[str]:
-        """Finished levels plus the first unfinished one."""
+        """Finished levels, the first unfinished one, and the warm-ups for open missions."""
         ids = list(levels)
         first_open = next((i for i, k in enumerate(ids) if not self.levels.get(k, LevelSave()).stars), len(ids))
-        return ids[:first_open + 1] + [k for k in ids[first_open + 1:] if self.levels.get(k, LevelSave()).stars]
+        early = {k for needed in WARMUPS.values() for k in needed} if self.district_runs else set()
+        return ids[:first_open + 1] + [k for k in ids[first_open + 1:] if k in early or self.levels.get(k, LevelSave()).stars]
 
 
 def _open_level(game: Game, levels: dict[str, Level], level_id: str) -> tuple[Level, LevelSave]:
@@ -198,7 +238,7 @@ def play(level_id: str, code: str) -> dict:
     game.coins += gained * COINS_PER_STAR
     report["coins"] = gained * COINS_PER_STAR
     game.store()
-    state.log("level_run", level=level_id, passed=report["passed"], run=saved.runs, stars=saved.stars)
+    state.log("level_run", level=level_id, passed=report["passed"], run=saved.runs, stars=saved.stars, error=(report["error"] or {}).get("text"))
     return report
 
 
@@ -232,14 +272,16 @@ def peek(level_id: str) -> dict:
 def buy(item: str) -> dict:
     game = Game.load()
     game.collect()
-    if item not in SHOP or item in game.shop:
-        raise Refused("Tego nie da się włączyć.")
-    if game.coins < SHOP[item][1]:
+    price, owned = (GARAGE[item][2], game.garage) if item in GARAGE else (SHOP[item][1], game.shop) if item in SHOP else (0, [item])
+    if item in owned:
+        raise Refused("Tego nie da się kupić.")
+    if game.coins < price:
         raise Refused("Za mało energii.")
-    game.coins -= SHOP[item][1]
-    game.shop.append(item)
+    game.coins -= price
+    owned.append(item)
     game.store()
-    return {}
+    state.log("bought", item=item)
+    return {"coins": int(game.coins)}
 
 
 def rate(level_id: str, rating: str) -> dict:

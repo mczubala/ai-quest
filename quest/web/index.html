@@ -26,6 +26,7 @@
   <div id="c-talk" hidden><b id="c-who"></b><p id="c-line" aria-live="polite"></p><button id="c-more">Dalej (E)</button></div>
   <section id="c-panel" aria-label="Kod urządzenia" hidden>
     <h2 id="c-title"></h2><p id="c-what"></p><dl id="c-io" class="io"><dt>Dostajesz</dt><dd id="c-gets"></dd><dt id="c-gives-name">Zwracasz</dt><dd id="c-gives"></dd></dl>
+    <p id="c-warm" hidden></p>
     <div class="lesson"><h3 id="c-learned"></h3><p id="c-lesson"></p>
       <div class="tabs"><button data-ctab="data" id="c-data" hidden>Dane</button><button data-ctab="example">Przykład</button><button data-ctab="csharp">To samo w C#</button></div><pre id="c-example"></pre></div>
     <div class="editor numbered"><div id="c-paint" aria-hidden="true"></div><textarea id="c-code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Kod urządzenia"></textarea></div>
@@ -69,7 +70,7 @@
       <p id="win-skill"></p>
       <ul id="win-why"></ul>
       <blockquote id="win-log"></blockquote>
-      <div class="actions"><button id="next" class="go">Następna maszyna</button><button id="stay">Zostań tutaj</button></div>
+      <div class="actions"><button id="win-back" class="go" hidden>Wróć do misji</button><button id="next" class="go">Następna maszyna</button><button id="stay">Zostań tutaj</button></div>
       <div class="rate"><span>Jak było?</span><button data-rate="fire">Mocne</button><button data-rate="meh">Może być</button><button data-rate="boring">Nuda</button></div>
     </dialog>
   </section>
@@ -106,7 +107,7 @@
     <div class="chips" id="b-chips"></div>
   </section>
 </main>
-<dialog id="shop" aria-labelledby="shop-title"><h2 id="shop-title">Rozdzielnia</h2><p>Energią z naprawionych maszyn włączasz kolejne części zakładu. Każda zwiększa produkcję o 25%.</p><div id="goods"></div><div class="actions"><button id="shop-close">Zamknij</button></div></dialog>
+<dialog id="shop" aria-labelledby="shop-title"><h2 id="shop-title"></h2><p id="shop-text"></p><div id="goods"></div><div class="actions"><button id="shop-close">Zamknij</button></div></dialog>
 <script src="/explain.js"></script>
 <script src="/shared.js"></script>
 <script src="/factory.js"></script>
@@ -115,6 +116,7 @@
 <script src="/art.js"></script>
 <script src="/drone.js"></script>
 <script src="/case.js"></script>
+<script src="/rival.js"></script>
 <script src="/city.js"></script>
 <script src="/game.js"></script>
 </body>

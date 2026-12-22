@@ -1,5 +1,12 @@
 # Patch notes
 
+## v4.7 — Wrogi dron
+- Nad ORĄ krąży Kruk i kradnie paczki. Przejmujesz go notatką, która omija jego filtr (prompt injection), a potem piszesz guard dla własnego drona: allow, block albo ask.
+- Eval liczy przepuszczone ataki i false alarms. Zdobyty Kruk lata z Tobą, a w pościgu (klawisz 4) zatrzymuje patrole.
+- Każda misja pokazuje rozgrzewkę: maszyny w Hali, które uczą tego, czego misja wymaga. Jedno kliknięcie tam, jedno z powrotem.
+- Garaż: kliknij energię w mieście i kup części do auta.
+- Gdy skończysz misje, cel na ekranie prowadzi do następnego terminala.
+
 ## v4.6 — Przesłuchanie
 - Ktoś przeciął kabel w Zakładzie 9. Człowiek za barem odpowie na pytania, ale czyta tylko to, co znajdzie mu Twoje `search`.
 - Zbierasz osiem dowodów na mieście, budujesz retrieval, mierzysz go evalem i wskazujesz winnego. Pomyłka kosztuje.

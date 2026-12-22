@@ -14,8 +14,7 @@ import tomllib
 from pathlib import Path
 
 from . import sandbox, state
-from .city import load_hacks
-from .game import Game, LevelSave, Refused
+from .game import Game, Refused
 from .levels import check_also
 from .missions import ROOT
 from .play_case import CONTEXT
@@ -92,13 +91,9 @@ def _broken(text: str) -> dict:
     return {"error": {"line": None, "text": text}, "answers": [], "printed": ""}
 
 
-def _open(game: Game) -> bool:
-    return all(game.city.get(k, LevelSave()).stars for k in load_hacks())
-
-
 def _enter(*, complete: bool = True) -> Game:
     game = Game.load()
-    if not _open(game):
+    if not game.district_runs:
         raise Refused("Najpierw uruchom całą dzielnicę: bramę, światła i drony.")
     if complete and len(game.case.found) < len(evidence()):
         raise Refused("Brakuje dowodów. Informator nie ma czego czytać.")
@@ -108,7 +103,7 @@ def _enter(*, complete: bool = True) -> Game:
 def view() -> dict:
     game = Game.load()
     mine = game.case
-    return {"open": _open(game), "started": mine.started, "spot": INFORMANT, "context": CONTEXT, "code": mine.code or _code("code.py"),
+    return {"open": game.district_runs, "started": mine.started, "spot": INFORMANT, "context": CONTEXT, "code": mine.code or _code("code.py"),
             "evidence": [{"at": d["at"], "title": d["title"], "night": d["night"], "text": d["text"]} if i in mine.found else {"at": d["at"]}
                          for i, d in enumerate(evidence())],
             "found": mine.found, "versions": mine.versions, "asked": mine.asked, "solved": mine.solved, "stars": mine.stars,

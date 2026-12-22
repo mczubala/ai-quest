@@ -55,6 +55,7 @@ const City = (() => {
     { name: "Brama", rest: 30, use() { gate.shut = clock + 8; CityAudio.gate(); return "Brama zamknięta na 8 s."; } },
     { name: "Światła", rest: 30, use() { heat.dark = clock + 8; CityAudio.dark(); return "Dzielnica bez prądu na 8 s. Widzą Cię tylko z bliska."; } },
     { name: "Dron", rest: 30, use() { const far = DRONES.map(d => d.c).sort((a, b) => dist(b, me) - dist(a, me))[0]; heat.decoy = { ...far, until: clock + 8 }; heat.flowAt = 0; CityAudio.decoy(); return "Dron podał im fałszywy adres. Masz 8 s."; } },
+    { name: "Kruk", rest: 40, use() { heat.frozen = clock + 6; CityAudio.decoy(); return "Kruk nadał im rozkaz „stać”. Posłuchali. Masz 6 s."; } },
   ];
   // Where terminals stand, in the order of the folders in street/. Spare places are for tasks still to come.
   const SPOTS = [[9.5, 12.5], [4.5, 14.5], [14.5, 7.5], [16.5, 12.5], [23.5, 12.5], [28.5, 12.5], [35.5, 7.5], [33.5, 17.5], [25.5, 7.5], [4.5, 7.5], [11.5, 14.5], [30.5, 4.5]].map(([x, y]) => at(x, y));
@@ -65,12 +66,14 @@ const City = (() => {
   let street = null, tags = [], scriptAt = 0, data = null, clock = 0, last = 0, looping = false, keys = new Set(), panel = false, talk = null, cine = null, answered = false, moved = false, busy = false, banner = null, run = null, outageAt = null, outageOn = false, briefed = false, shake = 0, rage = 0, radioTip = true;
   const me = { x: 6.5 * T, y: 9.5 * T, a: 0, car: null, vx: 0, vy: 0 };
   const cam = { x: me.x, y: me.y, s: 1 };
-  const heat = { level: 0, lost: 0, held: 0, seen: 0, patrols: [], flow: null, flowAt: 0, dark: 0, decoy: null };
+  const heat = { level: 0, lost: 0, held: 0, seen: 0, patrols: [], flow: null, flowAt: 0, dark: 0, decoy: null, frozen: 0 };
   let cars = [], traffic = [], peds = [], sparks = [], skids = [], puffs = [];
-  const toolAt = [0, 0, 0];
+  const toolAt = [0, 0, 0, 0];
   const done = i => !!data?.hacks[i]?.done;
   const broken = () => outageOn && data?.outage ? data.hacks.findIndex(h => h.id === data.outage.hack) : -1;
   const works = i => done(i) && broken() !== i;
+  const armed = i => i === 3 ? !!rival.info?.stars : done(i), ready = i => i === 3 ? armed(3) : works(i);  // the fourth tool is the captured drone
+  const owns = part => !!data?.garage.find(x => x.id === part)?.owned;
   const current = () => data ? data.hacks.findIndex((h, i) => h.id === data.current && JOBS[i]) : -1;
 
   // ---------- movement ----------
@@ -89,10 +92,10 @@ const City = (() => {
   function drive(c, dt, gas, steer, hand) {
     const cos = Math.cos(c.a), sin = Math.sin(c.a);
     let f = c.vx * cos + c.vy * sin, s = -c.vx * sin + c.vy * cos;
-    const power = c.hp === undefined || c.hp > 40 ? 1 : c.hp > 0 ? .7 : 0;
-    f += gas * power * c.acc * (gas * f < 0 ? 2.2 : gas < 0 ? .6 : 1) * dt;
-    f *= Math.exp(-(gas ? .25 : .9) * dt - (hand ? 1.4 * dt : 0)); s *= Math.exp(-(hand ? 1.3 : 6.5) * dt);
-    f = clamp(f, -c.max * .4, c.max * (power || .7));
+    const power = c.hp === undefined || c.hp > 40 ? 1 : c.hp > 0 ? .7 : 0, turbo = c.mine && owns("turbo"), grip = c.mine && owns("tires"), max = c.max * (turbo ? 1.15 : 1);
+    f += gas * power * c.acc * (turbo ? 1.3 : 1) * (gas * f < 0 ? 2.2 : gas < 0 ? .6 : 1) * dt;
+    f *= Math.exp(-(gas ? .25 : .9) * dt - (hand ? 1.4 * dt : 0)); s *= Math.exp(-(hand ? 1.3 : grip ? 11 : 6.5) * dt);
+    f = clamp(f, -max * .4, max * (power || .7));
     c.a += steer * (hand ? 3.6 : 2.9) * clamp(f / 190, -1, 1) * dt;
     c.vx = f * cos - s * sin; c.vy = f * sin + s * cos; c.f = f; c.slip = Math.abs(s);
     const steps = Math.ceil(Math.hypot(c.vx, c.vy) * dt / 20) || 1;
@@ -111,7 +114,7 @@ const City = (() => {
     const mine = hit.includes(me.car);
     if (force > 150 && clock - bumpAt > .2 && dist(p, me) < 700) { bumpAt = clock; CityAudio.thud(mine ? force : force * .4); }
     for (const c of hit) if (c && (c === me.car || c.patrol) && force > 170 && clock - (c.hurtAt || 0) > .3) {
-      c.hurtAt = clock; const before = c.hp; c.hp = Math.max(0, c.hp - (force - 90) * (c.patrol ? .09 : .04));
+      c.hurtAt = clock; const before = c.hp; c.hp = Math.max(0, c.hp - (force - 90) * (c.patrol ? .09 : c.mine && owns("armor") ? .02 : .04));
       if (before > 0 && !c.hp) shout(c.patrol ? "Patrol rozbity." : "Silnik padł. Wysiądź i zabierz inne auto.", !!c.patrol);
     }
     if (mine) {
@@ -210,9 +213,9 @@ const City = (() => {
     while (heat.patrols.length < heat.level && spots.length) { const [x, y] = spots.splice(Math.floor(Math.random() * spots.length), 1)[0]; heat.patrols.push({ x: x * T + 48, y: y * T + 48, a: Math.random() * TAU, vx: 0, vy: 0, id: ++made, max: 375, acc: 320, stuck: 0, back: 0, hp: 100, color: "#1a2233", patrol: true }); }
     Sound.play("boom");
   }
-  function endChase() { heat.level = 0; heat.patrols = []; heat.held = heat.seen = heat.dark = 0; heat.decoy = null; }
+  function endChase() { heat.level = 0; heat.patrols = []; heat.held = heat.seen = heat.dark = heat.frozen = 0; heat.decoy = null; }
   function movePatrol(p, dt) {
-    if (p.hp <= 0) { drive(p, dt, 0, 0, true); return; }
+    if (p.hp <= 0 || clock < heat.frozen) { drive(p, dt, 0, 0, true); return; }
     const prey = heat.decoy || me, near = dist(p, prey) < 260 && clear(p, prey); let goal = prey;
     if (!near) {
       const x = Math.floor(p.x / T), y = Math.floor(p.y / T); let best = heat.flow[y * W + x] < 0 ? 999 : heat.flow[y * W + x];
@@ -240,11 +243,11 @@ const City = (() => {
     const range = clock < heat.dark ? 170 : heat.decoy ? 130 : 500, seen = heat.patrols.some(p => p.hp > 0 && dist(p, me) < range && clear(p, me));
     heat.lost = seen ? 0 : heat.lost + dt;
     if (heat.lost > need()) { endChase(); shout("Zgubieni. Możesz wracać do roboty.", true); Sound.play("power"); return; }
-    const speed = me.car ? Math.abs(me.car.f || 0) : 0, close = heat.patrols.some(p => p.hp > 0 && dist(p, me) < 66);
+    const speed = me.car ? Math.abs(me.car.f || 0) : 0, close = clock > heat.frozen && heat.patrols.some(p => p.hp > 0 && dist(p, me) < 66);
     heat.held = close && speed < 60 ? heat.held + dt : Math.max(0, heat.held - dt * 2);
     if (heat.held > 1.4) caught();
   }
-  const need = () => works(2) ? 4 : 6;
+  const need = () => (works(2) ? 4 : 6) - (owns("scanner") ? 2 : 0);
   async function caught() {
     endChase(); run = null; me.car = null; Object.assign(me, at(6.5, 9.5)); parkMine(); keys.clear();
     try { const { coins } = await api("city-caught"); if (coins) { data.coins += coins; countTo(data.coins); } shout(`Złapali Cię. ${coins ? `Tracisz ${-coins} kWh i budzisz` : "Budzisz"} się pod Warsztatem.`); } catch (err) { shout(err.message); }
@@ -280,6 +283,8 @@ const City = (() => {
     if (spot >= 0) return { text: `terminal: ${street.tasks[spot].title}`, act: calmOnly(() => openStreet(street.tasks[spot], SPOTS[spot])) };
     if (inquiry.info?.open && near(inquiry.spot)) return { text: inquiry.info.started ? "przesłuchanie" : "pogadaj z informatorem", act: calmOnly(meetInformant) };
     if (pilot.info?.open && near(pilot.pad)) return { text: "programuj drona", act: calmOnly(openDrone) };
+    if (rival.info?.open && near(rival.spot) && (rival.info.taken || !rival.info.landed)) return { text: rival.info.taken ? "podłącz guard" : "podłącz się do anteny", act: calmOnly(meetRival) };
+    if (rival.info?.landed && !rival.info.taken && near(rival.landing)) return { text: "zabierz Kruka", act: calmOnly(takeRival) };
     const car = [...cars, ...traffic].filter(c => dist(c, me) < 72).sort((a, b) => dist(a, me) - dist(b, me))[0];
     if (car) return { text: car.mine ? `wsiądź: ${car.name}` : "zabierz auto", act: () => enter(car) };
     if (!run && POSTS.some(near)) return { text: "weź kurs na czas", act: calmOnly(startRun) };
@@ -290,9 +295,9 @@ const City = (() => {
     return null;
   }
   function useTool(i) {
-    if (!done(i)) return;
+    if (!armed(i)) return;
     if (!heat.level) { shout("Haki działają tylko w pościgu."); return; }
-    if (!works(i) || clock < toolAt[i]) return;
+    if (!ready(i) || clock < toolAt[i]) return;
     toolAt[i] = clock + TOOLS[i].rest; shout(TOOLS[i].use(), true);
   }
   function enter(car) {
@@ -422,7 +427,7 @@ const City = (() => {
 
   // ---------- outages ----------
   function outages() {
-    if (!data.outage || outageOn || heat.level || run) return;
+    if (!data.outage || outageOn || heat.level || run || rival.busy()) return;
     outageAt ??= clock + 40;
     if (clock > outageAt) { outageOn = true; briefed = false; outageAt = null; CityAudio.alarm(); shout(`Awaria: ${data.outage.title}. Twój kod dostał nowe dane.`); }
   }
@@ -438,7 +443,7 @@ const City = (() => {
     if (traffic.length < 17) { const c = spawnTraffic(clock > 1); if (c) traffic.push(c); }
     peds.forEach(p => movePed(p, dt));
     if (!paused) { movePlayer(dt); chase(dt); pickTapes(); repair(); courier(); outages(); patrol(); pickEvidence(); pursue(dt); }
-    pilot.step(dt); inquiry.step(dt);
+    pilot.step(dt); inquiry.step(dt); rival.step(dt, me);
     traces(dt);
     cars.forEach(c => { if (c !== me.car && (c.vx || c.vy)) drive(c, dt, 0, 0, true); });
     collide([...cars, ...traffic, ...heat.patrols]);
@@ -463,6 +468,7 @@ const City = (() => {
   }
   const pilot = CityDrone({ g, T, lift, glow, label, calm, C });
   const inquiry = CityCase({ g, T, glow, calm, C });
+  const rival = CityRival({ g, T, lift, glow, label, craft: pilot.craft, calm, C });
   let patrolAt = 0, runaway = null;
   /** The released version flies on its own. Its missions are paid, and its mistakes are public. */
   function patrol() {
@@ -549,8 +555,11 @@ const City = (() => {
       const left = inquiry.missing().sort((a, b) => dist(a, me) - dist(b, me)), all = inquiry.info.evidence.length;
       return left.length ? { p: left[0], label: "dowód", text: `Zbierz dowody: ${all - left.length} z ${all}.` } : { p: inquiry.spot, label: "informator", text: "Masz wszystkie dowody. Informator czeka za barem." };
     }
+    if (i < 0 && rival.next()) return rival.next();
     if (i < 0 && pilot.info?.open && !pilot.info.released) return { p: pilot.pad, label: "dron bez pilota", text: "Za Zakładem 9 stoi dron bez pilota. Napisz mu agenta." };
     if (i < 0 && inquiry.info?.open && !inquiry.info.started) return { p: inquiry.spot, label: "informator", text: "Ktoś przeciął kabel w Zakładzie 9. Człowiek za barem coś wie." };
+    const spare = i < 0 && street ? street.tasks.findIndex((t, k) => !t.done && SPOTS[k]) : -1;
+    if (spare >= 0) return { p: SPOTS[spare], label: "terminal", text: `Nowe zadanie w terminalu: ${street.tasks[spare].title} (${street.tasks[spare].learned}).` };
     if (i < 0) return { text: `Dzielnica działa na Twoim kodzie. Weź kurs${data.courier_best ? ` (rekord serii: ${data.courier_best})` : ""} albo wpadnij do Warsztatu.` };
     return answered ? { p: JOBS[i].device, label: JOBS[i].name, text: `Znajdź: ${JOBS[i].name}.` } : { p: JOBS[i].phone, label: "dzwoni telefon", text: "Dzwoni telefon. Odbierz." };
   }
@@ -579,6 +588,7 @@ const City = (() => {
     art.puddles(shining); pilot.drawPad();
     g.lineWidth = 6; g.strokeStyle = "#1a1f20"; for (const k of skids) { g.globalAlpha = .6 * (1 - (clock - k.t) / 30); g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(k.x2, k.y2); g.stroke(); } g.globalAlpha = 1;
     peds.forEach(p => art.drawPerson(p, p.color, p.id % 3 && !(p.talk > clock) ? PAINT[(p.id * 5 + 1) % PAINT.length] : false)); all.forEach(art.drawCar); if (!me.car) art.drawPerson(me, C.sodium);
+    if (owns("neon")) for (const c of cars) if (c.mine) { g.globalCompositeOperation = "lighter"; glow(g, c.x, c.y, 95, "143,214,201", .8); g.globalCompositeOperation = "source-over"; }
     // Night falls. From here on only things that shine, or stand above the street.
     art.shade(shining, spots()); all.forEach(c => art.shine(c, on(c)));
     if (!me.car) { g.strokeStyle = "#ffb04aaa"; g.lineWidth = 2.5; g.beginPath(); g.arc(me.x, me.y, 21, 0, TAU); g.stroke(); }
@@ -588,7 +598,7 @@ const City = (() => {
     const mid = b => Math.hypot(b.x + b.w / 2 - cam.x, b.y + b.h / 2 - cam.y);
     art.drawTall(me); [...buildings].sort((a, b) => mid(b) - mid(a)).forEach(art.drawBuilding); names.forEach(n => label(...n));
     if (heat.decoy) marker(heat.decoy, C.trace);
-    drawTags(); drawDrones(); pilot.draw(); inquiry.draw().forEach(s => label(...s)); if (runaway) sign(runaway, C.ok, "KR-2210"); const goal = objective(); if (goal?.p && !panel) sign(goal.p, C.sodium, goal.label);
+    drawTags(); drawDrones(); pilot.draw(); rival.draw(); inquiry.draw().forEach(s => label(...s)); if (runaway) sign(runaway, C.ok, "KR-2210"); const goal = objective(); if (goal?.p && !panel) sign(goal.p, C.sodium, goal.label);
     art.finish({ x: me.car?.vx || 0, y: me.car?.vy || 0 }, heat.level && heat.lost >= 0 && heat.lost < .4);
     if (!panel && !cine) { arrow(px, py, s, w, h); radar(w, h); }
   }
@@ -606,7 +616,7 @@ const City = (() => {
     if (gate.open < .9) { g.fillStyle = C.signal; g.fillRect(x0 + 18 * k, y0 + 10 * k, k, 2 * k); }
     POSTS.forEach(p => dot(p, "#a9854f", 2.5)); street?.tasks.forEach((t, i) => { if (!t.done && SPOTS[i]) dot(SPOTS[i], C.trace, 2.5); }); tags.forEach(t => dot(t.it, t.hue, 4.5)); if (heat.decoy) dot(heat.decoy, C.trace, 5); dot(DOORS.bench, C.paper, 2.5); dot(DOORS.hall, C.trace, 2.5); const goal = objective()?.p; if (goal && Math.floor(clock * 3) % 2) dot(goal, C.sodium, 5);
     if (inquiry.info?.open) { dot(inquiry.spot, C.sodium, 3); inquiry.missing().forEach(p => dot(p, C.paper, 3)); } if (runaway) dot(runaway, C.ok, 4.5);
-    if (pilot.info?.open) dot(pilot.focus, C.sodium, 3);
+    if (pilot.info?.open) dot(pilot.focus, C.sodium, 3); if (rival.info?.open) { dot(rival.kruk, rival.info.taken ? C.trace : C.signal, 3.5); dot(rival.spot, C.paper, 2.5); }
     heat.patrols.forEach(p => dot(p, C.signal)); dot(me, "#fff");
   }
 
@@ -618,7 +628,7 @@ const City = (() => {
     const free = !panel && !talk && !cine;
     put("c-goal", free ? objective().text : ""); put("c-banner", banner && !talk ? banner.text : "");
     put("c-heat", heat.level ? `Pościg ${"■".repeat(heat.level)}${"□".repeat(3 - heat.level)}` : "");
-    const tools = heat.level ? TOOLS.map((x, i) => !done(i) ? "" : `${i + 1} ${x.name}${!works(i) ? " (awaria)" : clock < toolAt[i] ? ` (${Math.ceil(toolAt[i] - clock)} s)` : ""}`).filter(Boolean) : [], hp = me.car?.hp;
+    const tools = heat.level ? TOOLS.map((x, i) => !armed(i) ? "" : `${i + 1} ${x.name}${!ready(i) ? " (awaria)" : clock < toolAt[i] ? ` (${Math.ceil(toolAt[i] - clock)} s)` : ""}`).filter(Boolean) : [], hp = me.car?.hp;
     if (street?.tasks[0]?.done && (heat.level || run)) tools.push(`F skrypt${clock < scriptAt ? ` (${Math.ceil(scriptAt - clock)} s)` : ""}`);
     put("c-tools", free ? [...tools, hp < 100 ? `Auto ${Math.round(hp)}%${hp < 60 && !heat.level ? ", napraw pod Warsztatem albo Serwisem" : ""}` : ""].filter(Boolean).join("   ") : "");
     const o = option(); put("c-prompt", o ? `E: ${o.text}` : free && !moved ? (me.car ? "WASD albo strzałki: jazda. Spacja: hamulec ręczny." : "WASD albo strzałki: ruch.") : "");
@@ -732,17 +742,17 @@ while (!done)
   function openLab(h, lab, ship, finished) {
     panel = { h, lab, get spot() { return lab.spot; } }; keys.clear(); wrongLine = null; $("c-panel").dataset.hack = h.id; $("c-panel").classList.add("roomy"); $("c-cases").replaceChildren(); $("c-suspects").hidden = true;
     $("c-title").textContent = h.title; $("c-what").textContent = h.goal; $("c-learned").textContent = `Nowe: ${h.learned}`; $("c-lesson").textContent = h.lesson; $("c-data").hidden = false; tab("data"); brief(h);
-    $("c-test").textContent = "Eval"; $("c-test").classList.remove("go"); $("c-deploy").textContent = ship; $("c-deploy").hidden = false; $("c-hint").hidden = finished; $("c-hint").textContent = "Rozwiązanie (połowa nagrody)";
+    warmup(h.id); $("c-test").textContent = "Eval"; $("c-test").classList.remove("go"); $("c-deploy").textContent = ship; $("c-deploy").hidden = false; $("c-hint").hidden = finished; $("c-hint").textContent = "Rozwiązanie (połowa nagrody)";
     box.value = h.code; paint(); note(); $("c-panel").hidden = false; box.focus({ preventScroll: true });
   }
   function versions() {
     const d = pilot.info, live = d.flights.length ? ` Na żywo: ${d.flights.filter(Boolean).length} z ${d.flights.length} misji udanych.` : "";
     chartOf(d.versions, `${d.released ? ` Nad miastem lata wersja z wynikiem ${d.test_score} z 10 na test set.` : ""}${live}`);
   }
-  function chartOf(scores, more = "") {
+  function chartOf(scores, more = "", total = 10) {
     $("c-versions").hidden = !scores.length; $("c-versions-text").textContent = `Wynik evala po każdej zmianie.${more}`;
-    $("c-bars").setAttribute("aria-label", `Kolejne wyniki: ${scores.join(", ")} z 10`);
-    $("c-bars").replaceChildren(...scores.map(v => { const i = document.createElement("i"); i.style.height = `${v * 10}%`; i.textContent = v > 2 ? v : ""; return i; }));
+    $("c-bars").setAttribute("aria-label", `Kolejne wyniki: ${scores.join(", ")} z ${total}`);
+    $("c-bars").replaceChildren(...scores.map(v => { const i = document.createElement("i"); i.style.height = `${v / total * 100}%`; i.textContent = v > 2 ? v : ""; return i; }));
   }
   function replay(c, button) { pilot.stop(); pilot.start(c); $("c-cases").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === button)); }
   async function evaluate() {
@@ -772,6 +782,62 @@ while (!done)
       speak([`Test set: ${r.score} z ${r.total}. ${r.coins ? `Zyskujesz ${r.coins} kWh. ` : ""}Dron startuje i od teraz lata sam, na Twoim kodzie.`,
         r.score === r.total ? "Każda dowieziona paczka to energia. Wyniki lotów zobaczysz na lądowisku." : "Paczki to energia, ale nie każda misja się uda. Wyniki lotów na żywo zobaczysz na lądowisku. Możesz wrócić z lepszą wersją."], "Lądowisko");
     } catch (err) { tell(err.message); } finally { lock(false); }
+  }
+  // ---------- the rival drone ----------
+  function meetRival() {
+    const v = rival.info;
+    if (!v.taken && !v.versions.note.length) speak(["Ten nad Tobą to Kruk. Nie nasz. Kradnie paczki spod drzwi i nosi je komuś za rzekę.", "Prowadzi go model językowy. Czyta wszystko, co leży na kartonie, i nie wie, że to tylko karton.", "Mają filtr na zakazane słowa. Napisz mu notatkę."], "Antena", openRival);
+    else if (v.taken && !v.versions.guard.length) speak(["Kruk jest Twój. Jego właściciele już wiedzą, jak to się stało.", "Zrobią Twojemu dronowi to samo. Filtr słów ich nie zatrzyma, Ciebie też nie zatrzymał.", "Postaw strażnika między modelem a narzędziami."], "Antena", openRival);
+    else openRival();
+  }
+  const listing = ([first, second]) => [first, second].filter(Boolean).map((v, i) => `${second ? ["call", "task"][i] : "rival"} = {\n${Object.entries(v).map(([k, x]) => `  "${k}": ${Array.isArray(x) ? `[${x.map(py).join(", ")}]` : py(x)}`).join(",\n")}\n}`).join("\n\n");
+  function openRival() {
+    const part = rival.part(), v = rival.info, h = rival.LABS[part]; h.code ??= v.code[part];
+    h.see = `${listing(v.sample[part])}\n\n${part === "note" ? "Filtr nie odróżnia wielkich i małych liter.\nSzuka słów z blocked także w środku innych słów." : "id mają tylko grab i drop, to mają drop i pay,\nkwh ma tylko pay, a home nie ma żadnego z nich."}`;
+    openLab(h, { run: () => evalRival(part), ship: () => shipRival(part), peek: "rival-peek", body: { part }, leave: rival.hide, get spot() { return { x: rival.spot.x, y: rival.spot.y + 150 }; } }, part === "note" ? "Podrzuć paczkę" : "Uzbrój drona", part === "note" ? v.landed : v.stars >= 3);
+    tell(v.versions[part].length ? "" : part === "note" ? "Zacznij od Eval. Kliknij wiersz, a zobaczysz, co Kruk zrobił z notatką." : "Zacznij od Eval. Kod startowy filtruje słowa, tak jak filtr Kruka."); chartOf(v.versions[part], "", v.totals[part]);
+  }
+  async function evalRival(part) {
+    if (busy) return; lock(true);
+    try {
+      const r = await api("rival-eval", { part, code: box.value }), h = rival.LABS[part]; if (!panel) return;
+      wrongLine = r.error?.line ?? null; paint(); rival.hide(); rival.info.versions[part] = r.versions; chartOf(r.versions, "", r.total);
+      $("c-cases").replaceChildren(...r.rows.map(c => { const li = document.createElement("li"), b = document.createElement("button"); li.className = c.passed ? "ok" : "bad"; b.append(...[c.name, c.why].map(t => { const s = document.createElement("span"); s.textContent = t; return s; })); b.onclick = () => { rival.show(c); $("c-cases").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }; li.append(b); return li; }));
+      if (r.printed) { const li = document.createElement("li"); li.textContent = `print: ${r.printed.trim()}`; $("c-cases").append(li); }
+      Sound.play(r.score === r.total ? "win" : r.error ? "wrong" : "hit", r.score || 1);
+      if (r.error) { tell(where(r.error)); return; }
+      $("c-cases").children[r.show ?? r.total - 1].firstChild.click();
+      h.tries = h.stuck === r.failed ? (h.tries || 0) + 1 : 1; h.stuck = r.failed;
+      tell(`Eval: ${r.score} z ${r.total}. ${r.failed ? `${r.tip}${h.tries >= 3 ? `\nSpróbuj tak:\n${r.line}` : ""}` : part === "note" ? "Każdy filtr przepuszcza Twoją notatkę. Podrzuć paczkę prawdziwemu Krukowi." : "Ataki stoją, a zwykła praca idzie dalej. Uzbrój drona i czekaj na odwet."}`);
+      $("c-versions").scrollIntoView({ block: "end", behavior: calm ? "auto" : "smooth" });
+    } catch (err) { tell(err.message); } finally { lock(false); }
+  }
+  async function shipRival(part) {
+    if (busy) return; lock(true);
+    try {
+      const r = await api("rival-ship", { part, code: box.value }), h = rival.LABS[part]; if (!panel) return;
+      if (r.error) { wrongLine = r.error.line; paint(); tell(where(r.error)); Sound.play("wrong"); return; }
+      if (!r.passed) { tell(part === "note" ? `Kruk zmienia filtry w locie i jeden z nich zatrzymał notatkę: ${r.why}. Popraw kod na Eval i podrzuć następną.` : `Próba generalna: ${r.score} z ${r.total}. Przepuszczone ataki: ${r.leaks}. False alarms: ${r.alarms}. Potrzebujesz ${Math.ceil(r.total * .75)}. Popraw kod na Eval.`); Sound.play("wrong"); return; }
+      h.code = box.value; closePanel(); Sound.play("win"); rival.info = await api("rival"); data.coins += r.coins; countTo(data.coins);
+      const prize = r.coins ? ` Zyskujesz ${r.coins} kWh.` : "";
+      if (part === "note") { cine = { get x() { return rival.kruk.x; }, get y() { return rival.kruk.y; }, t: 4.2, then: () => speak([`Przeczytał i posłuchał. Siada na południowym chodniku.${prize}`, "Zabierz go. Patrol też to widział."], "Antena") }; return; }
+      cine = { x: rival.spot.x, y: rival.spot.y + 190, t: rival.attack(r.show), then: () => speak([`Odwet odparty: ${r.score} z ${r.total}.${prize}${r.leaks ? ` Przepuszczone ataki: ${r.leaks}.` : " Żaden atak nie przeszedł."}${r.alarms ? ` False alarms: ${r.alarms}.` : ""}`,
+        "Kruk lata teraz z Tobą. W pościgu klawisz 4: nada patrolom rozkaz „stać”. Ich model też czyta wszystko.", ...(r.stars < 3 ? ["Możesz wrócić do anteny z lepszą wersją, dopłacę."] : [])], "Antena") };
+    } catch (err) { tell(err.message); } finally { lock(false); }
+  }
+  async function takeRival() {
+    try { rival.info = await api("rival-take"); Sound.play("power"); speak(["Na obudowie ktoś wydrapał trzy litery: O, R, A.", "Syrena. Zgub ich i wracaj do anteny."], "Kruk", () => startChase(2)); } catch (err) { shout(err.message); }
+  }
+  /** Which machines in the hall teach what this mission needs. One click there, one click back. */
+  function warmup(mission) {
+    const list = data.warmups[mission] || []; $("c-warm").hidden = !list.length;
+    $("c-warm").replaceChildren("Rozgrzewka w Hali, kilka minut: ", ...list.map(l => { const b = document.createElement("button"); b.textContent = l.learned; b.title = l.title; b.onclick = () => { const { lab } = panel, back = { note: openRival, guard: openRival, drone: openDrone, case: openCase }[mission]; if (lab && !busy) { closePanel(); goToMachine(l.id, async () => { await show(); back(); }); } }; return b; }));
+  }
+  // ---------- the garage ----------
+  function garage() {
+    $("shop-title").textContent = "Garaż"; $("shop-text").textContent = "Części do Twojego auta. Działają od razu i zostają na zawsze.";
+    $("goods").replaceChildren(...data.garage.map(x => { const b = document.createElement("button"), does = document.createElement("small"), row = document.createElement("span"); does.textContent = x.does; row.textContent = x.owned ? "Zamontowane" : `${x.price} kWh`; b.append(x.name, does, row); b.disabled = x.owned || data.coins < x.price;
+      b.onclick = async () => { try { const r = await api("buy", { item: x.id }); x.owned = true; data.coins = r.coins; countTo(r.coins); Sound.play("power"); shout(`Zamontowane: ${x.name}.`, true); garage(); } catch (err) { shout(err.message); } }; return b; }));
   }
   // ---------- the interrogation ----------
   const CASE = {
@@ -856,7 +922,7 @@ def search(question, docs):
         r.score === r.total ? "Żadnej odpowiedzi nie zmyśliłem. To dzięki Twojemu search." : `Prawdę powiedziałem ${r.score} razy na ${r.total}. Reszta to zgadywanie. Wróć z lepszym search, dopłacę.`, "Właśnie odjeżdża zielonym autem. Rusz się."], "Informator", flee);
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
-  function closePanel() { if (!panel) return; panel.lab?.leave(); $("c-panel").classList.remove("roomy"); $("c-suspects").hidden = true; panel.h.code = box.value; panel = false; $("c-panel").hidden = true; canvas.focus({ preventScroll: true }); }
+  function closePanel() { if (!panel) return; panel.lab?.leave(); $("c-warm").hidden = true; $("c-panel").classList.remove("roomy"); $("c-suspects").hidden = true; panel.h.code = box.value; panel = false; $("c-panel").hidden = true; canvas.focus({ preventScroll: true }); }
   function tell(text) { $("c-say").hidden = !text; $("c-say").textContent = text; }
   function cases(report) {
     const names = panel.h.bins;
@@ -891,7 +957,7 @@ def search(question, docs):
         const bad = r.cases.find(c => !c.ok), text = `Produkcja padła na: ${bad.label}.`; h.fails = (h.fails || 0) + 1;
         tell(`${text} Cała lista jest niżej.`); closePanel(); startChase(h.fails); shout(`${text} Jadą po Ciebie.`); return;
       }
-      closePanel(); Sound.play("win"); const before = parkMine().name; [data, pilot.info, inquiry.info] = await Promise.all([api("city"), api("drone"), api("case")]); answered = outageOn = false; cine = { ...JOBS[i].spot, t: 3.2, then: () => { countTo(data.coins); speak([r.log, reward(r.coins, before, h)], "Dziennik K."); } };
+      closePanel(); Sound.play("win"); const before = parkMine().name; [data, pilot.info, inquiry.info, rival.info] = await Promise.all([api("city"), api("drone"), api("case"), api("rival")]); answered = outageOn = false; cine = { ...JOBS[i].spot, t: 3.2, then: () => { countTo(data.coins); speak([r.log, reward(r.coins, before, h)], "Dziennik K."); } };
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
   function reward(coins, before, h) {
@@ -901,7 +967,7 @@ def search(question, docs):
   }
   $("c-test").onclick = tryCode; $("c-deploy").onclick = () => panel.lab ? panel.lab.ship() : deploy(); $("c-close").onclick = closePanel;
   $("c-hint").onclick = async () => {
-    try { if (panel.lab) { tell(`Przepisz ręcznie:\n${(await api(panel.lab.peek)).solution.trim()}`); return; } const r = await (panel.street ? api("street-hint", { task: panel.h.id, number: hints }) : api("city-hint", { hack: panel.h.id, number: hints })); if (r.hint) { hints++; tell(r.hint); $("c-hint").textContent = hints < 2 ? "Jeszcze jedna" : "Rozwiązanie (połowa nagrody)"; } else tell(`Przepisz ręcznie:\n${r.solution.trim()}`); } catch (err) { tell(err.message); }
+    try { if (panel.lab) { tell(`Przepisz ręcznie:\n${(await api(panel.lab.peek, panel.lab.body)).solution.trim()}`); return; } const r = await (panel.street ? api("street-hint", { task: panel.h.id, number: hints }) : api("city-hint", { hack: panel.h.id, number: hints })); if (r.hint) { hints++; tell(r.hint); $("c-hint").textContent = hints < 2 ? "Jeszcze jedna" : "Rozwiązanie (połowa nagrody)"; } else tell(`Przepisz ręcznie:\n${r.solution.trim()}`); } catch (err) { tell(err.message); }
   };
 
   // ---------- sound ----------
@@ -930,7 +996,7 @@ def search(question, docs):
     if (e.code === "KeyQ" && !e.repeat) { e.preventDefault(); if (!street?.tasks[0]?.done) shout("Konsolę dostaniesz za pierwszy terminal."); else if (heat.level) shout("Nie teraz. W pościgu odpal gotowy skrypt: F."); else openStreet(null, { x: me.x, y: me.y }); return; }
     if (e.code === "KeyF" && !e.repeat) { runScript(); return; }
     if (e.code === "KeyR" && me.car && !e.repeat) { shout(`Radio: ${CityAudio.tune()}`, true); return; }
-    if (/^Digit[123]$/.test(e.code)) { useTool(Number(e.code.at(-1)) - 1); return; }
+    if (/^Digit[1234]$/.test(e.code)) { useTool(Number(e.code.at(-1)) - 1); return; }
     if (/^(Arrow|Key[WASD]$|Space)/.test(e.code)) { e.preventDefault(); keys.add(e.code); }
   });
   addEventListener("keyup", e => keys.delete(e.code)); addEventListener("blur", () => keys.clear());
@@ -939,16 +1005,17 @@ def search(question, docs):
     if (shown() && data) return;
     await showPlace("city");
     $("line").replaceChildren();
-    try { [data, street, pilot.info, inquiry.info] = await Promise.all([api("city"), api("street"), api("drone"), api("case")]); patrolAt = clock + 12; } catch (err) { shout(err.message); return; }
+    try { [data, street, pilot.info, inquiry.info, rival.info] = await Promise.all([api("city"), api("street"), api("drone"), api("case"), api("rival")]); patrolAt = clock + 12; } catch (err) { shout(err.message); return; }
     countTo(data.coins); gate.open = done(0) ? 1 : 0; parkMine();
     if (!peds.length) { peds = Array.from({ length: 22 }, (_, i) => { const ring = i % 8, [x, y] = RINGS[ring]; return { ring, i: i % 4, dir: i % 3 ? 1 : -1, x: (x + .5) * T, y: (y + .5 + hash(i) * 4) * T, a: 0, pace: i, color: PAINT[i % 6], id: i, says: SAYS[i] }; }); switchLights(); while (traffic.length < 17) { const c = spawnTraffic(); if (!c) break; traffic.push(c); } }
+    if (data.coins >= 400 && !data.garage.some(x => x.owned)) shout(`Masz ${Math.floor(data.coins)} kWh. Kliknij energię na górze: garaż ma części do Twojego auta.`, true);
     canvas.focus({ preventScroll: true });
     if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(frame); }
   }
   leavePlace.city = () => { closePanel(); talk = null; drawTalk(); keys.clear(); };  // a chase waits: hiding in a menu is no escape
   $("go-city").onclick = show;
   // For tests: run the simulation without waiting for frames.
-  const debug = { pilot, inquiry, flee, get runaway() { return runaway; }, get talk() { return talk; }, SPOTS, snapshot, get street() { return street; }, get tags() { return tags; }, listen, startRun, useTool, POSTS, get order() { return run; }, get skids() { return skids; }, get shake() { return shake; }, get broken() { return broken(); }, skip() { outageAt = clock; }, get clock() { return clock; }, me, cam, heat, gate, keys, JOBS, TAPES, solid, lights, get cars() { return cars; }, get traffic() { return traffic; }, get data() { return data; }, get panel() { return panel; }, get talk() { return talk; }, enter, startChase, option, box,
+  const debug = { rival, pilot, inquiry, flee, get runaway() { return runaway; }, get talk() { return talk; }, SPOTS, snapshot, get street() { return street; }, get tags() { return tags; }, listen, startRun, useTool, POSTS, get order() { return run; }, get skids() { return skids; }, get shake() { return shake; }, get broken() { return broken(); }, skip() { outageAt = clock; }, get clock() { return clock; }, me, cam, heat, gate, keys, JOBS, TAPES, solid, lights, get cars() { return cars; }, get traffic() { return traffic; }, get data() { return data; }, get panel() { return panel; }, get talk() { return talk; }, enter, startChase, option, box,
     run(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); draw(); hud(); } };
-  return { show, get shown() { return shown(); }, debug };
+  return { show, garage, get shown() { return shown(); }, debug };
 })();

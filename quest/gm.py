@@ -26,6 +26,7 @@ from . import sandbox, state
 from .city import load_hacks, load_outages
 from .case import SKILLS as CASE_SKILLS
 from .drone import SKILLS as DRONE_SKILLS
+from .rival import SKILLS as RIVAL_SKILLS
 from .game import Game, JobSave, LevelSave
 from .levels import Level, load_levels
 from .missions import ROOT, Mission, load_all
@@ -152,6 +153,8 @@ def build_report() -> str:
         f"loty na żywo {sum(game.drone.flights)}/{len(game.drone.flights)}, rozwiązanie podejrzane: {'tak' if game.drone.peeked else 'nie'}.",
         f"Przesłuchanie (RAG, quest/case.py): dowody {len(game.case.found)}, wyniki kolejnych evali {game.case.versions or 'brak'}, błędne oskarżenia {len(game.case.cleared)}, "
         f"sprawa {'zamknięta' if game.case.solved else 'otwarta'}, gwiazdki {game.case.stars}/3, rozwiązanie podejrzane: {'tak' if game.case.peeked else 'nie'}.",
+        f"Wrogi dron (prompt injection i guardrails, quest/rival.py): Kruk {'przejęty' if game.rival.landed else 'lata'}, wyniki evali {game.rival.versions or 'brak'}, "
+        f"gwiazdki za guard {game.rival.stars}/3, rozwiązanie podejrzane: {', '.join(game.rival.peeked) or 'nie'}. Garaż: {', '.join(game.garage) or 'pusty'}.",
         f"Własny skrypt gracza: {game.street_script!r}",
         f"Rekord serii kursów: {game.courier_best}. Złapany przez patrol: {sum(e['event'] == 'city_caught' for e in events)}. Kasety: {len(game.cassettes)}.",
         "",
@@ -179,6 +182,8 @@ def build_report() -> str:
         points[key] = points.get(key, 0) + gained * game.drone.stars
     for key, gained in CASE_SKILLS.items():
         points[key] = points.get(key, 0) + gained * game.case.stars
+    for key, gained in RIVAL_SKILLS.items():
+        points[key] = points.get(key, 0) + gained * game.rival.stars
     for job in jobs.values():
         if job.id not in open_jobs:
             for key, gained in job.skills.items():

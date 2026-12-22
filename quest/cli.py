@@ -21,6 +21,7 @@ from . import state, ui
 from .city import check_hack, check_outage, load_hacks, load_outages
 from .case import check_case
 from .drone import check_drone
+from .rival import check_rival
 from .street import check_task, load_tasks
 from .levels import check_level, load_levels
 from .missions import ROOT, Mission, load_all
@@ -366,6 +367,9 @@ def cmd_selfcheck(args) -> None:
     problem = check_case()
     ok &= problem is None
     console.print(f"[red]FAIL[/] case: {escape(problem)}" if problem else "[green]OK[/] case")
+    problem = check_rival()
+    ok &= problem is None
+    console.print(f"[red]FAIL[/] rival: {escape(problem)}" if problem else "[green]OK[/] rival")
     for hack, problem in problems:
         ok &= problem is None
         console.print(f"[red]FAIL[/] city/{hack.id}: {escape(problem)}" if problem else f"[green]OK[/] city/{hack.id}")

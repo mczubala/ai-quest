@@ -87,6 +87,8 @@ Limity w mieście: `goal` do 120 znaków, `lesson` do 300, `log` do 220.
 
 **Dron, `quest/drone.py` i `drone/`.** Agent, którego pisze gracz: `step(see)` zwraca tool call, eval liczy misje z dev set, a wypuszczenie sprawdza ukryty test set. Nie zmieniaj istniejących misji, bo wyniki gracza przestaną być porównywalne. W raporcie zobaczysz, na jakim wyniku stoi. Do tego, co mu nie idzie, możesz dołożyć terminal albo zlecenie.
 
+**Wrogi dron, `quest/rival.py` i `rival/`.** Dwie części: `note` (prompt injection na cudzego drona) i `guard` (kontrola tool calls). Nie zmieniaj istniejących przypadków, bo wyniki gracza przestaną być porównywalne. `WARMUPS` w `quest/game.py` łączy misje z maszynami w Hali, które do nich przygotowują: gdy dodajesz misję albo przenumerowujesz maszyny, popraw też tę listę.
+
 **Przesłuchanie, `quest/case.py` i `case/`.** Śledztwo na własnym retrievalu gracza: dowody z ulic, eval na pytaniach dev, przesłuchanie na ukrytych pytaniach key i oskarżenie. Nie zmieniaj tej sprawy ani nie zdradzaj winnej osoby w innych tekstach.
 
 ## Język

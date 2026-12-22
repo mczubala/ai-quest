@@ -142,7 +142,7 @@ def attempt(task_id: str, code: str, world: dict) -> dict:
         game.coins += prize
     game.played_today()
     game.store()
-    state.log("street_task", task=task_id, passed=result["passed"], run=saved.runs)
+    state.log("street_task", task=task_id, passed=result["passed"], run=saved.runs, error=(result["error"] or {}).get("text"))
     return result | {"coins": prize}
 
 

@@ -29,6 +29,10 @@ You start on the street, seen from above. Walk and drive with WASD or the arrow 
 
 **Terminals.** Cars, people and cassettes in the street are live Python data. A terminal asks for something ("stop the three fastest cars") and your code really does it. Your answer also has to work on a street you cannot see. The six tasks go from a filter, through search by meaning, to tool calling with an allow list. After the first one, Q opens a console anywhere and F runs your saved script, even during a chase.
 
+**The rival drone.** Also open once the three hacks run. Somebody else's drone steals parcels, and you take it over with a note it reads: `note(rival)` has to get past its blocklist (prompt injection). Then its owners try the same on you, and `guard(call, task)` checks every tool call of your own model against the task: allow, block or ask a human. The eval counts leaked attacks and false alarms. A captured drone follows you and stops patrols in a chase (key 4).
+
+**Warm-ups and the garage.** Every mission names the machines in the hall that teach what it needs, one click away and one click back. Click your energy in the city to buy parts for your car.
+
 **The drone.** With all three hacks deployed, a drone without a pilot waits behind the plant, and you write its agent: `step(see)` gets an observation and returns one tool call, in a loop. **Eval** flies it through ten missions, replays any of them over the map and charts the score of every version. **Wypuść** (release) needs 6 of 10 on a hidden test set, and from then on the drone flies paid missions over the city on its own. Its live results are shown next to the offline score. The missions cover capacity, planning for battery, failed tool calls, memory and a prompt injection.
 
 **The interrogation.** Somebody cut a cable in the plant. You collect eight documents in the streets and write `search(question, docs)` for an informant who reads only the first 300 characters you hand him. **Eval** checks ten questions, and a click on any of them shows what the model read and where on the map it came from. Chunking, ranking by embeddings, a metadata filter, overlap and hybrid search each raise the score. **Przesłuchaj** (interrogate) asks other questions, and there a wrong answer sounds as sure as a right one, so you check the sources before you accuse one of four suspects.
@@ -86,6 +90,7 @@ outages/<NN-slug>/    new data for a hack that is already deployed
 street/<NN-slug>/     terminal task: task.toml, code.py, solution.py, also/
 drone/                the drone's first code, a solution and other correct ones
 case/                 the interrogation: evidence, questions, first code, a solution and other correct ones
+rival/                note/ and guard/: first code, a solution and other correct ones
 workshop/<NN-slug>/
     job.toml        ticket, lesson, commands, hints, diary entry
     files/          copied into the project when the job starts
@@ -105,8 +110,10 @@ quest/
     play_drone.py   separate process that simulates its missions
     case.py         the interrogation: evidence, eval, hidden questions, accusation
     play_case.py    separate process that runs the player's search with toy embeddings
+    rival.py        the rival drone: note(), guard(), their evals and the real attack
+    play_rival.py   separate process that calls the player's note() and guard()
     workshop.py     the project on disk, terminal commands, CI
-    web/            the page: city (city.js), its picture (art.js), drone (drone.js), investigation (case.js) and sound (audio.js), canvas hall, timeline, editor, line explanations
+    web/            the page: city (city.js), its picture (art.js), drone (drone.js), investigation (case.js), rival drone (rival.js) and sound (audio.js), canvas hall, timeline, editor, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)

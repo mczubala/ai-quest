@@ -9,7 +9,7 @@ Once every hack is deployed, outages (outages/<id>) send new data to a device, a
 from functools import cache
 
 from . import state
-from .game import Game, LevelSave, Refused
+from .game import GARAGE, Game, LevelSave, Refused
 from .levels import Level, check_level, load_levels, run_level
 from .missions import ROOT
 
@@ -82,7 +82,8 @@ def view() -> dict:
         saved = game.city.get(outage.id, LevelSave())
         broken = _shown(outage) | {"id": outage.id, "title": outage.title, "hack": outage.hack, "learned": outage.learned,
                                    "done": False, "code": saved.code or mine, "starter": mine, "log": ""}
-    return {"hacks": listed, "current": current, "outage": broken if outage else None, "courier_best": game.courier_best, "coins": int(game.coins), "cassettes": game.cassettes, "cassette_count": CASSETTES}
+    return {"hacks": listed, "current": current, "outage": broken if outage else None, "courier_best": game.courier_best, "coins": int(game.coins), "cassettes": game.cassettes, "cassette_count": CASSETTES,
+            "warmups": game.warmups(), "garage": [{"id": k, "name": n, "does": d, "price": p, "owned": k in game.garage} for k, (n, d, p) in GARAGE.items()]}
 
 
 def _report(hack: Level, code: str, only: int | None = None) -> dict:
@@ -100,7 +101,7 @@ def dry_run(hack_id: str, code: str) -> dict:
     game.played_today()
     game.store()
     report = _report(hack, code, hack.samples)
-    state.log("city_test", hack=hack_id, passed=report["passed"])
+    state.log("city_test", hack=hack_id, passed=report["passed"], error=(report["error"] or {}).get("text"))
     return report
 
 
@@ -119,7 +120,7 @@ def deploy(hack_id: str, code: str) -> dict:
             game.city[hack.hack].code = code  # the device now runs the repaired version
     game.played_today()
     game.store()
-    state.log("city_deploy", hack=hack_id, passed=report["passed"], run=saved.runs)
+    state.log("city_deploy", hack=hack_id, passed=report["passed"], run=saved.runs, error=(report["error"] or {}).get("text"))
     return report | {"coins": prize, "log": hack.log if saved.stars else ""}
 
 
