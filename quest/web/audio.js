@@ -4,9 +4,9 @@ const CityAudio = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const GEARS = [0, 110, 200, 310, 430, 620];
   const STATIONS = [
+    { name: "wyłączone" },  // the radio waits until the player wants it
     { name: "Nocna fala", bpm: 88, roots: [0, -4, 3, -2], bass: "sawtooth", kick: [0, 8], snare: [4, 12], hat: [2, 6, 10, 14], line: [0, 3, 6, 8, 11, 14] },
     { name: "Podziemie", bpm: 116, roots: [0, 0, 1, -2], bass: "square", kick: [0, 4, 8, 12], snare: [12], hat: [2, 6, 10, 14, 15], line: [0, 2, 3, 7, 10, 11, 14] },
-    { name: "Cisza w eterze" },
   ];
   const SCALE = [0, 3, 5, 7, 10, 12, 15];
   let ctx = null, n = null, station = 0, beat = 0, next = 0, tempo = 1;
@@ -24,7 +24,7 @@ const CityAudio = (() => {
     n = { noise };
     const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 6; limit.attack.value = .001; limit.connect(amp(ctx.destination, .72));
     n.out = amp(limit); n.world = filter(n.out, "lowpass", 16000);
-    n.rain = amp(n.world); hiss(filter(filter(n.rain, "lowpass", 6500), "highpass", 1100));
+    n.rain = amp(n.world); hiss(filter(filter(n.rain, "lowpass", 2200), "highpass", 350));
     n.hum = amp(n.world); hiss(filter(n.hum, "lowpass", 220), .5);
     n.engine = amp(n.out); n.tone = filter(n.engine, "lowpass", 600, 1.2);
     n.pistons = [["sawtooth", 1, .5], ["square", .5, .32], ["sawtooth", 2.01, .3]].map(([type, k, v]) => ({ k, o: osc(amp(n.tone, v), type, 50 * k) }));
@@ -78,14 +78,15 @@ const CityAudio = (() => {
     const t = ctx.currentTime, car = s.car, v = car ? Math.abs(car.f || 0) : 0, gear = Math.max(1, GEARS.findIndex(top => v < top)), low = GEARS[gear - 1] * .6;
     const rpm = car ? clamp((v - low) / (GEARS[gear] - low), 0, 1) : 0, hz = 46 + rpm * 88 + (gear > 1 ? 12 : 0);
     aim(n.world.frequency, s.quiet ? 700 : car ? 5200 : 16000, .2);
-    aim(n.rain.gain, .07); aim(n.hum.gain, .3);
-    aim(n.engine.gain, car && !s.quiet && car.hp > 0 ? .1 + (s.gas ? .07 : 0) : 0);
-    aim(n.tone.frequency, 480 + rpm * 1300 + (s.gas ? 500 : 0)); n.pistons.forEach(p => aim(p.o.frequency, hz * p.k, .04));
+    const full = Sound.mode === "on", gust = .5 + .5 * Math.sin(t / 7) * Math.sin(t / 3.1);  // rain comes and goes
+    aim(n.rain.gain, full ? .008 + .018 * gust : 0, .8); aim(n.hum.gain, full ? .05 : 0, .5);
+    aim(n.engine.gain, car && !s.quiet && car.hp > 0 ? .035 + (s.gas ? .055 : 0) : 0);
+    aim(n.tone.frequency, 380 + rpm * 800 + (s.gas ? 400 : 0)); n.pistons.forEach(p => aim(p.o.frequency, hz * p.k, .04));
     aim(n.tyres.gain, car && !s.quiet ? clamp((car.slip - 60) / 260, 0, 1) * .34 : 0, .05); aim(n.squeal.frequency, 700 + v * .5);
-    place(n.siren, s.siren, s.me, 1500, .16); aim(n.wail.frequency, 720 + Math.sin(t * 3.2) * 260, .03);
-    const ring = t % 3; place(n.phone, ring < .45 || (ring > .65 && ring < 1.1) ? s.phone : null, s.me, 1700, .2);
-    place(n.drone, s.drone, s.me, 520, .07);
-    aim(n.set.gain, car && !s.quiet ? 1.7 : 0, .2); if (car) sequence(s.chase);
+    place(n.siren, s.siren, s.me, 1500, .1); aim(n.wail.frequency, 720 + Math.sin(t * 3.2) * 260, .03);
+    const ring = t % 5; place(n.phone, ring < .45 || (ring > .65 && ring < 1.1) ? s.phone : null, s.me, 1700, .2);
+    place(n.drone, s.drone, s.me, 400, .025);
+    aim(n.set.gain, car && full && !s.quiet ? 1 : 0, .2); if (car && full) sequence(s.chase);
   }
 
   const when = f => (...a) => { if (n && Sound.on) f(ctx.currentTime, ...a); };

@@ -1,5 +1,10 @@
 # Patch notes
 
+## v4.2 — Ciszej
+- Tło miasta jest dużo cichsze: deszcz nadchodzi i cichnie, silnik mruczy spokojniej, telefon dzwoni rzadziej.
+- Radio startuje wyłączone. R je włącza.
+- Przycisk dźwięku ma trzy tryby: pełny, tylko efekty, brak.
+
 ## v4.1 — Miasto żyje
 - Dźwięk: deszcz, silnik z biegami, opony, syreny, dzwonek telefonu z właściwej strony i radio w aucie (R zmienia stację). Wszystko powstaje w kodzie gry.
 - Terminale: auta, ludzie i kasety na ulicy to teraz dane, na których działa Twój Python. Sześć zadań: filtr, min z key, szukanie po słowach, szukanie po znaczeniu, top-k i tool calling.

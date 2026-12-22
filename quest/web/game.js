@@ -197,8 +197,8 @@ $("hint").onclick = async () => {
 };
 leavePlace.hall = () => endHard();
 $("go-hall").onclick = async () => { await showPlace("hall"); await refresh(); };
-$("sound").onclick = () => { Sound.on = !Sound.on; localStorage.sound = Sound.on ? "on" : "off"; $("sound").classList.toggle("off", !Sound.on); Sound.play("hit"); };
-$("sound").classList.toggle("off", !Sound.on);
+$("sound").onclick = () => Sound.next();
+Sound.label();
 
 function drawShop() {
   $("goods").replaceChildren(...world.shop.map(s => {

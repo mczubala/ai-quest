@@ -295,7 +295,7 @@ const City = (() => {
   }
   function enter(car) {
     if (traffic.includes(car)) { traffic.splice(traffic.indexOf(car), 1); cars.push(car); car.vx = Math.cos(car.a) * car.v; car.vy = Math.sin(car.a) * car.v; }
-    me.car = car; moved = false; Sound.play("power"); if (radioTip) { radioTip = false; shout("R zmienia stację w radiu.", true); }
+    me.car = car; moved = false; Sound.play("power"); if (radioTip) { radioTip = false; shout("R włącza radio.", true); }
   }
   function leave() {
     const c = me.car; me.car = null; c.vx = c.vy = c.f = 0;

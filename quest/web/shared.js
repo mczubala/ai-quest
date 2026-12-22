@@ -13,7 +13,10 @@ async function api(action, body = {}) {
 }
 
 const Sound = {
-  on: localStorage.sound !== "off", ctx: null,
+  mode: localStorage.sound || "on", ctx: null,  // on, effects (no rain, hum or radio), off
+  get on() { return this.mode !== "off"; },
+  next() { this.mode = { on: "effects", effects: "off", off: "on" }[this.mode] || "on"; localStorage.sound = this.mode; this.label(); this.play("hit"); },
+  label() { $("sound").textContent = { on: "Dźwięk: pełny", effects: "Dźwięk: efekty", off: "Dźwięk: brak" }[this.mode]; $("sound").classList.toggle("off", !this.on); },
   // Relay clicks and low tones. A streak climbs the scale.
   play(name, streak = 1) {
     if (!this.on) return;

@@ -31,7 +31,7 @@ You start on the street, seen from above. Walk and drive with WASD or the arrow 
 
 **Outages.** Once all three hacks run, devices start receiving new data: a changed plate format, a sensor that returns `None`, a model that drops a field. You repair your own deployed code without breaking what worked.
 
-**Courier runs** pay a little for deliveries on time, more for a streak, and draw attention from the fourth one. R changes the car radio. All sound is synthesised in the browser.
+**Courier runs** pay a little for deliveries on time, more for a streak, and draw attention from the fourth one. R turns on the car radio. The sound button switches between everything, effects only and silence. All sound is synthesised in the browser.
 
 New cars come only from deployed code. Workshop and plant are buildings on the map, and the buttons at the top still open them directly.
 
