@@ -52,7 +52,7 @@ const Bench = (() => {
   box.addEventListener("input", () => { dirty = true; aim = null; data.files[file] = box.value; paint(); note(); clearTimeout(timer); timer = setTimeout(() => { if (dirty) save(); }, 500); });
   box.addEventListener("scroll", paint);
   document.addEventListener("selectionchange", () => { if (document.activeElement === box) note(); });
-  editorKeys(box, () => command(past.at(-1) || job.commands[0]));
+  editorKeys(box, () => command(past.at(-1) || job.commands[0]), () => file.endsWith(".py") ? Object.entries(data.files).filter(([n]) => n.endsWith(".py")).map(([, t]) => t).join("\n") : null);
   window.addEventListener("focus", async () => { if (shown() && !busy && !dirty) try { takeFiles((await api("terminal", { line: "" })).files); } catch { /* the next action reports it */ } });
 
   // ---------- terminal ----------

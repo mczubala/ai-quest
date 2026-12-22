@@ -44,19 +44,6 @@ function color(code) {
   return out + esc(code.slice(at));
 }
 
-function insert(text) { document.execCommand("insertText", false, text); }  // keeps undo working
-function editorKeys(box, onRun) {
-  box.addEventListener("keydown", e => {
-    const line = box.value.slice(0, box.selectionStart).split("\n").pop();
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onRun(); }
-    else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); insert("    "); }
-    else if (e.key === "Enter") { e.preventDefault(); insert("\n" + line.match(/^ */)[0] + (line.trimEnd().endsWith(":") ? "    " : "")); }
-    else if (e.key === "Backspace" && box.selectionStart === box.selectionEnd && line && !line.trim() && line.length % 4 === 0) {
-      e.preventDefault(); box.setSelectionRange(box.selectionStart - 4, box.selectionStart); document.execCommand("delete");
-    }
-  });
-}
-
 // ---------- places ----------
 const PLACES = { city: "#miasto", hall: "#hala", bench: "#warsztat" };
 const leavePlace = {};  // what a place does before it is hidden

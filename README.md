@@ -18,7 +18,7 @@ The game opens in your browser at `http://localhost:8421`. Keep the terminal win
 
 ### The city
 
-You start on the street, seen from above. Walk and drive with WASD or the arrow keys, press E to use things or take a car, and Space for the handbrake.
+You start on the street, seen from above. Walk and drive with WASD or the arrow keys, press E to use things or take a car, Shift to run and Space for the handbrake. M opens the map, where you can pick a destination. Esc pauses the game and lists every key.
 
 1. Answer the ringing phone, then drive to the device it talks about.
 2. Fix its Python. **Testuj** (test) shows only the first few cases and is always safe.
@@ -113,7 +113,7 @@ quest/
     rival.py        the rival drone: note(), guard(), their evals and the real attack
     play_rival.py   separate process that calls the player's note() and guard()
     workshop.py     the project on disk, terminal commands, CI
-    web/            the page: city (city.js), its picture (art.js), drone (drone.js), investigation (case.js), rival drone (rival.js) and sound (audio.js), canvas hall, timeline, editor, line explanations
+    web/            the page: city (city.js), its picture (art.js), drone (drone.js), investigation (case.js), rival drone (rival.js) and sound (audio.js), big map and pause (map.js), code editor (editor.js), canvas hall, timeline, line explanations
     gm.py           game master
 gm/                 prompt, skill map, backlog, patch notes
 state/              your save and telemetry (local, git-ignored)

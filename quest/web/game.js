@@ -46,7 +46,7 @@ $("back").onclick = () => Factory.move(-1); $("forward").onclick = () => Factory
 code.addEventListener("input", () => { errorLine = null; if (replay && !busy) { eject(); Factory.show(level.bins, waiting); } paint(); explain(); });
 code.addEventListener("scroll", paint);
 document.addEventListener("selectionchange", () => { if (document.activeElement === code && !busy) explain(); });
-editorKeys(code, () => run());
+editorKeys(code, () => run(), () => hard ? null : `${level.gets} ${waiting.map(e => e.value).join(" ")} ${level.example}`);
 
 // ---------- screen ----------
 function say(text, mood = "") { $("say").textContent = text; $("say").className = `say ${mood}`; }

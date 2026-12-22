@@ -1,5 +1,12 @@
 # Patch notes
 
+## v4.8 — Lepsze sterowanie
+- Panel kodu ma dwie kolumny: opis i dane po lewej, kod po prawej, a przyciski i wynik zawsze na ekranie.
+- Edytor podpowiada nazwy i klucze z danych (Tab wstawia), domyka nawiasy i cudzysłowy, Shift+Tab cofa indent, a Cmd+/ komentuje linie. Działa też w Hali i Warsztacie.
+- Auto skręca płynnie i spokojniej przy dużej prędkości. Hamulec ręczny nadal rzuca tyłem. Shift to bieg.
+- M otwiera mapę: kliknij miejsce, a trasa pojawi się na jezdni. Esc zatrzymuje grę i pokazuje wszystkie klawisze.
+- Smugi świateł, gęstszy deszcz przy prędkości, woda z kałuż i chwila zwolnionego czasu, gdy Twój deploy zadziała.
+
 ## v4.7 — Wrogi dron
 - Nad ORĄ krąży Kruk i kradnie paczki. Przejmujesz go notatką, która omija jego filtr (prompt injection), a potem piszesz guard dla własnego drona: allow, block albo ask.
 - Eval liczy przepuszczone ataki i false alarms. Zdobyty Kruk lata z Tobą, a w pościgu (klawisz 4) zatrzymuje patrole.

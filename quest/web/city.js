@@ -67,7 +67,7 @@ const City = (() => {
   const me = { x: 6.5 * T, y: 9.5 * T, a: 0, car: null, vx: 0, vy: 0 };
   const cam = { x: me.x, y: me.y, s: 1 };
   const heat = { level: 0, lost: 0, held: 0, seen: 0, patrols: [], flow: null, flowAt: 0, dark: 0, decoy: null, frozen: 0 };
-  let cars = [], traffic = [], peds = [], sparks = [], skids = [], puffs = [];
+  let cars = [], traffic = [], peds = [], sparks = [], skids = [], puffs = [], tail = [], pulse = null, slow = 0, pin = null, path = { at: -1, points: [] };
   const toolAt = [0, 0, 0, 0];
   const done = i => !!data?.hacks[i]?.done;
   const broken = () => outageOn && data?.outage ? data.hacks.findIndex(h => h.id === data.outage.hack) : -1;
@@ -263,9 +263,13 @@ const City = (() => {
   function movePlayer(dt) {
     const on = (...k) => k.some(x => keys.has(x)) ? 1 : 0, up = on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown"), side = on("KeyD", "ArrowRight") - on("KeyA", "ArrowLeft");
     if (up || side) moved = true;
-    if (me.car) { drive(me.car, dt, up, side, keys.has("Space")); me.x = me.car.x; me.y = me.car.y; me.a = me.car.a; return; }
+    if (me.car) {
+      const c = me.car, hand = keys.has("Space"), now = c.wheel || 0, quick = !side || side * now < 0 ? 10 : 6;  // the wheel turns, it does not jump
+      c.wheel = now + clamp(side - now, -quick * dt, quick * dt);
+      drive(c, dt, up, c.wheel * (hand ? 1 : 1 - .35 * clamp(Math.abs(c.f || 0) / 570, 0, 1)), hand); c.brakes = up * (c.f || 0) < -120; me.x = me.car.x; me.y = me.car.y; me.a = me.car.a; return;
+    }
     if (!up && !side) { me.pace = 0; return; }
-    const d = Math.hypot(up, side), v = 175; me.a = Math.atan2(-up, side); me.pace = (me.pace || 0) + dt * 9;
+    const d = Math.hypot(up, side), v = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 310 : 175; me.a = Math.atan2(-up, side); me.pace = (me.pace || 0) + dt * v / 19;
     me.px = me.x; me.py = me.y; me.x += side / d * v * dt; me.y -= up / d * v * dt; pushOut(me, 13);
   }
   /** What E does right now: { text, act } or null. */
@@ -385,17 +389,57 @@ const City = (() => {
     else if (![me, ...cars, ...traffic, ...heat.patrols].some(under)) gate.open = Math.max(0, gate.open - dt * 5);
   }
   /** Rubber on the road, smoke from the tyres and from a dying engine. */
+  // ---------- the way to the goal ----------
+  /** The cheapest way over the map: roads first, pavements when they save a lot. Empty when there is none. */
+  function route(to) {
+    const cell = p => Math.floor(p.y / T) * W + Math.floor(p.x / T), start = cell(me), end = cell(to), cost = new Float32Array(W * H).fill(Infinity), from = new Int16Array(W * H).fill(-1), open = [start]; cost[start] = 0;
+    while (open.length) {
+      let k = 0; for (let i = 1; i < open.length; i++) if (cost[open[i]] < cost[open[k]]) k = i;
+      const [c] = open.splice(k, 1), x = c % W, y = (c - x) / W; if (c === end) break;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || solid(nx, ny)) continue;
+        const n = ny * W + nx, price = cost[c] + (tile(nx, ny) === "road" ? 1 : 2.6); if (price >= cost[n]) continue;
+        if (cost[n] === Infinity) open.push(n); cost[n] = price; from[n] = c;
+      }
+    }
+    if (from[end] < 0) return [];
+    const points = [{ x: to.x, y: to.y }]; for (let c = from[end]; c >= 0 && c !== start; c = from[c]) points.unshift({ x: (c % W + .5) * T, y: (Math.floor(c / W) + .5) * T });
+    return [{ x: me.x, y: me.y }, ...points];
+  }
+  function drawRoute() {
+    const goal = panel || cine || heat.level ? null : objective()?.p; if (!goal || dist(goal, me) < 260) return;
+    if (clock - path.at > .3) path = { at: clock, points: route(goal) };
+    const line = path.points.slice(0, 16); if (line.length < 3) return;
+    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = g.lineJoin = "round"; g.setLineDash([2, 34]); g.lineDashOffset = calm ? 0 : -clock * 70 % 36;
+    const mid = (a, b) => [(a.x + b.x) / 2, (a.y + b.y) / 2]; g.beginPath(); g.moveTo(...mid(line[1], line[2])); for (let i = 2; i < line.length - 1; i++) g.quadraticCurveTo(line[i].x, line[i].y, ...mid(line[i], line[i + 1]));
+    g.strokeStyle = "#ffb04a30"; g.lineWidth = 22; g.stroke(); g.strokeStyle = "#ffb04ac0"; g.lineWidth = 9; g.stroke(); g.restore();
+  }
+  function drawSpeed() {
+    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round"; g.lineWidth = 5;
+    for (let i = 1; i < tail.length; i++) for (const k of [-10, 10]) { const a = tail[i - 1], b = tail[i], at = p => [p.x - Math.sin(p.a) * k, p.y + Math.cos(p.a) * k]; g.strokeStyle = `rgba(255,70,50,${.55 * (1 - (clock - b.t) / .28)})`; g.beginPath(); g.moveTo(...at(a)); g.lineTo(...at(b)); g.stroke(); }
+    if (pulse) for (const lag of [0, .22]) { const k = (pulse.t - lag) / 1.3; if (k <= 0 || k >= 1) continue; g.strokeStyle = `rgba(143,214,201,${.8 * (1 - k)})`; g.lineWidth = 14 * (1 - k) + 2; g.beginPath(); g.arc(pulse.x, pulse.y, 40 + 720 * (1 - (1 - k) ** 2), 0, TAU); g.stroke(); }
+    g.restore();
+  }
+  /** Deployed code works: a wave runs from the device and time slows down for a moment. */
+  function moment(p) { pulse = { x: p.x, y: p.y, t: 0 }; slow = calm ? 0 : 1.1; }
   function traces(dt) {
     for (const c of [me.car, ...heat.patrols]) {
       if (!c) continue;
-      const slide = c.slip > 75, back = [-1, 1].map(k => ({ x: c.x - Math.cos(c.a) * 18 - Math.sin(c.a) * 12 * k, y: c.y - Math.sin(c.a) * 18 + Math.cos(c.a) * 12 * k }));
+      const slide = c.slip > 75 || c.brakes && Math.abs(c.f) > 220, back = [-1, 1].map(k => ({ x: c.x - Math.cos(c.a) * 18 - Math.sin(c.a) * 12 * k, y: c.y - Math.sin(c.a) * 18 + Math.cos(c.a) * 12 * k }));
       if (slide && c.trail) back.forEach((p, i) => skids.push({ x: c.trail[i].x, y: c.trail[i].y, x2: p.x, y2: p.y, t: clock }));
       c.trail = slide ? back : null;
       if (!calm && slide && Math.random() < dt * 40) puffs.push({ ...back[Math.random() < .5 ? 0 : 1], r: 8, t: .8, c: "190,200,195" });
       if (c.hp < 45 && Math.random() < dt * (c.hp > 0 ? 14 : 26)) puffs.push({ x: c.x + Math.cos(c.a) * 20, y: c.y + Math.sin(c.a) * 20, r: 7, t: 1.4, c: c.hp > 0 ? "120,125,122" : "60,55,52" });
     }
+    if (!calm) for (const c of [...traffic, ...heat.patrols, ...(me.car ? [me.car] : [])]) {
+      const v = Math.hypot(c.vx || 0, c.vy || 0) || c.v || 0; if (v < 130 || dist(c, me) > 900 || !art.PUDDLES.some(p => dist(p, c) < p.r + 14)) continue;
+      for (const k of [-1, 1]) if (Math.random() < dt * 34) puffs.push({ x: c.x - Math.sin(c.a) * 16 * k, y: c.y + Math.cos(c.a) * 16 * k, vx: -Math.sin(c.a) * k * v * .32, vy: Math.cos(c.a) * k * v * .32, r: 6, t: .55, c: "150,190,210" });
+    }
+    const fast = me.car && !calm && Math.hypot(me.car.vx, me.car.vy) > 260;
+    tail = tail.filter(p => clock - p.t < .28); if (fast) tail.push({ x: me.car.x - Math.cos(me.car.a) * 28, y: me.car.y - Math.sin(me.car.a) * 28, a: me.car.a, t: clock });
+    if (pulse && (pulse.t += dt) > 1.6) pulse = null;
     if (skids.length > 1400) skids.splice(0, skids.length - 1400);
-    skids = skids.filter(s => clock - s.t < 30); puffs = puffs.filter(p => (p.t -= dt) > 0); puffs.forEach(p => { p.r += dt * 26; p.y -= dt * 14; });
+    skids = skids.filter(s => clock - s.t < 30); puffs = puffs.filter(p => (p.t -= dt) > 0); puffs.forEach(p => { p.r += dt * 26; p.x += (p.vx || 0) * dt; p.y += (p.vy ?? -14) * dt; });
     shake *= Math.exp(-7 * dt); rage = Math.max(0, rage - dt / 25);
   }
   function repair() {
@@ -464,6 +508,7 @@ const City = (() => {
     const k = calm ? .5 : (clock * .9) % 1; g.strokeStyle = color; g.lineWidth = 4; g.globalAlpha = 1 - k; g.beginPath(); g.arc(p.x, p.y, 26 + k * 40, 0, TAU); g.stroke(); g.globalAlpha = 1;
   }
   function sign(p, color, label) {
+    if (!label) return;
     g.font = `700 24px ${SIGN}`; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(label).width + 18; g.fillStyle = "#0b1210dd"; g.fillRect(p.x - w / 2, p.y - 66, w, 30); g.fillStyle = color; g.fillText(label, p.x, p.y - 50);
   }
   const pilot = CityDrone({ g, T, lift, glow, label, calm, C });
@@ -546,6 +591,7 @@ const City = (() => {
     }
   }
   function objective() {
+    if (pin && !run && !heat.level) { if (dist(pin, me) > 70) return { p: pin, label: pin.label, text: `Cel z mapy: ${pin.label}. M zmienia cel.` }; pin = null; }
     const i = current(), bad = broken(), left = run ? Math.max(0, Math.ceil(run.until - clock)) : 0;
     if (run) return { p: run.to, label: `${left} s`, text: `Kurs ${run.streak + 1}: zostało ${left} s.${heat.level ? " Patrol siedzi Ci na ogonie." : ""}` };
     if (heat.level) return { text: `Zgub pościg. ${heat.lost > .4 ? `Nie widzą Cię. Jeszcze ${Math.ceil(need() - heat.lost)} s i odpuszczą.` : heat.lost < 0 ? "Już jadą. Uciekaj." : "Widzą Cię. Zniknij za budynkami."}` };
@@ -553,7 +599,7 @@ const City = (() => {
     if (runaway) return { p: runaway, label: "KR-2210", text: "Czapla ucieka zielonym autem KR-2210. Dogoń ją i trzymaj się blisko." };
     if (i < 0 && inquiry.active()) {
       const left = inquiry.missing().sort((a, b) => dist(a, me) - dist(b, me)), all = inquiry.info.evidence.length;
-      return left.length ? { p: left[0], label: "dowód", text: `Zbierz dowody: ${all - left.length} z ${all}.` } : { p: inquiry.spot, label: "informator", text: "Masz wszystkie dowody. Informator czeka za barem." };
+      return left.length ? { p: left[0], label: "", text: `Zbierz dowody: ${all - left.length} z ${all}.` } : { p: inquiry.spot, label: "", text: "Masz wszystkie dowody. Informator czeka za barem." };
     }
     if (i < 0 && rival.next()) return rival.next();
     if (i < 0 && pilot.info?.open && !pilot.info.released) return { p: pilot.pad, label: "dron bez pilota", text: "Za Zakładem 9 stoi dron bez pilota. Napisz mu agenta." };
@@ -591,6 +637,7 @@ const City = (() => {
     if (owns("neon")) for (const c of cars) if (c.mine) { g.globalCompositeOperation = "lighter"; glow(g, c.x, c.y, 95, "143,214,201", .8); g.globalCompositeOperation = "source-over"; }
     // Night falls. From here on only things that shine, or stand above the street.
     art.shade(shining, spots()); all.forEach(c => art.shine(c, on(c)));
+    drawRoute(); drawSpeed();
     if (!me.car) { g.strokeStyle = "#ffb04aaa"; g.lineWidth = 2.5; g.beginPath(); g.arc(me.x, me.y, 21, 0, TAU); g.stroke(); }
     g.globalCompositeOperation = "lighter"; for (const p of sparks) glow(g, p.x, p.y, 11, "255,190,90", Math.min(1, p.t * 3)); g.globalCompositeOperation = "source-over";
     for (const p of puffs) glow(g, p.x, p.y, p.r * 1.7, p.c, Math.min(.5, p.t * .6));
@@ -609,9 +656,10 @@ const City = (() => {
     g.save(); g.translate(px + dx * k, py + dy * k); g.rotate(Math.atan2(dy, dx)); g.fillStyle = C.sodium; g.beginPath(); g.moveTo(24, 0); g.lineTo(-14, -17); g.lineTo(-6, 0); g.lineTo(-14, 17); g.fill(); g.restore();
   }
   let chart = null;
+  function chartSheet() { return chart ??= art.sheet(W * 11, H * 11, c => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.fillStyle = { road: "#5d7068", water: "#0e2430", build: "#2b3b35", park: "#25422f", walk: "#18221f" }[tile(x, y)]; c.fillRect(x * 11, y * 11, 11, 11); } }); }
   function radar(w, h) {
     const k = 5.4, x0 = w - W * k - 18, y0 = h - H * k - 18, dot = (p, c, r = 3.5) => { g.fillStyle = c; g.beginPath(); g.arc(x0 + p.x / T * k, y0 + p.y / T * k, r, 0, TAU); g.fill(); };
-    chart ??= art.sheet(W * 11, H * 11, c => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.fillStyle = { road: "#5d7068", water: "#0e2430", build: "#2b3b35", park: "#25422f", walk: "#18221f" }[tile(x, y)]; c.fillRect(x * 11, y * 11, 11, 11); } });
+    chartSheet();
     g.fillStyle = "#0b1210e6"; g.beginPath(); g.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 6); g.fill(); g.drawImage(chart, x0, y0, W * k, H * k);
     if (gate.open < .9) { g.fillStyle = C.signal; g.fillRect(x0 + 18 * k, y0 + 10 * k, k, 2 * k); }
     POSTS.forEach(p => dot(p, "#a9854f", 2.5)); street?.tasks.forEach((t, i) => { if (!t.done && SPOTS[i]) dot(SPOTS[i], C.trace, 2.5); }); tags.forEach(t => dot(t.it, t.hue, 4.5)); if (heat.decoy) dot(heat.decoy, C.trace, 5); dot(DOORS.bench, C.paper, 2.5); dot(DOORS.hall, C.trace, 2.5); const goal = objective()?.p; if (goal && Math.floor(clock * 3) % 2) dot(goal, C.sodium, 5);
@@ -631,7 +679,7 @@ const City = (() => {
     const tools = heat.level ? TOOLS.map((x, i) => !armed(i) ? "" : `${i + 1} ${x.name}${!ready(i) ? " (awaria)" : clock < toolAt[i] ? ` (${Math.ceil(toolAt[i] - clock)} s)` : ""}`).filter(Boolean) : [], hp = me.car?.hp;
     if (street?.tasks[0]?.done && (heat.level || run)) tools.push(`F skrypt${clock < scriptAt ? ` (${Math.ceil(scriptAt - clock)} s)` : ""}`);
     put("c-tools", free ? [...tools, hp < 100 ? `Auto ${Math.round(hp)}%${hp < 60 && !heat.level ? ", napraw pod Warsztatem albo Serwisem" : ""}` : ""].filter(Boolean).join("   ") : "");
-    const o = option(); put("c-prompt", o ? `E: ${o.text}` : free && !moved ? (me.car ? "WASD albo strzałki: jazda. Spacja: hamulec ręczny." : "WASD albo strzałki: ruch.") : "");
+    const o = option(); put("c-prompt", o ? `E: ${o.text}` : free && !moved ? (me.car ? "WASD: jazda. Spacja: hamulec ręczny. M: mapa. Esc: klawisze." : "WASD: ruch. Shift: bieg. M: mapa. Esc: klawisze.") : "");
   }
   function speak(lines, who, then = null) { talk = { lines, i: 0, who, then }; keys.clear(); drawTalk(); }
   function drawTalk() { $("c-talk").hidden = !talk; if (!talk) return; $("c-who").textContent = talk.who; $("c-line").textContent = talk.lines[talk.i]; $("c-more").focus({ preventScroll: true }); }
@@ -645,7 +693,7 @@ const City = (() => {
   box.addEventListener("input", () => { wrongLine = null; paint(); note(); }); box.addEventListener("scroll", paint);
   document.addEventListener("selectionchange", () => { if (document.activeElement === box) note(); });
   const tryCode = () => panel.lab ? panel.lab.run() : panel.street ? tryStreet() : test();
-  editorKeys(box, tryCode);
+  editorKeys(box, tryCode, () => { const h = panel?.h; return h ? `${h.see || (panel.street ? sample() : "")} ${h.gets || ""} ${h.example || ""}` : ""; });
   function tab(name) { document.querySelectorAll("[data-ctab]").forEach(b => b.classList.toggle("on", b.dataset.ctab === name)); $("c-example").textContent = name === "data" ? panel.h.see || sample() : panel.h[name].trim(); }
   document.querySelectorAll("[data-ctab]").forEach(b => { b.onclick = () => tab(b.dataset.ctab); });
   function brief(h, street) { $("c-io").hidden = !h.gets; $("c-gets").textContent = h.gets || ""; $("c-gives").textContent = h.gives || ""; $("c-gives-name").textContent = street ? "Zrób" : "Zwracasz"; }
@@ -769,7 +817,7 @@ while (!done)
       h.tries = h.stuck === r.failed ? (h.tries || 0) + 1 : 1; h.stuck = r.failed;
       const ready = r.score === r.total ? "Zalicza wszystko, co widzisz. Wypuść go: ukryty test set sprawdzi, czy radzi sobie też z misjami, których nie znasz." : r.score >= 6 ? "\nMożesz go już wypuścić (próg to 6 z 10 na ukrytym test set) albo dalej poprawiać." : "";
       tell(`Dev set: ${r.score} z ${r.total}. ${r.failed ? `${r.tip}${h.tries >= 3 ? `\nSpróbuj tak:\n${r.line}` : ""}` : ""}${ready}`);
-      $("c-versions").scrollIntoView({ block: "end", behavior: calm ? "auto" : "smooth" });
+      $("c-out").scrollTop = 0;
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
   async function release() {
@@ -809,7 +857,7 @@ while (!done)
       $("c-cases").children[r.show ?? r.total - 1].firstChild.click();
       h.tries = h.stuck === r.failed ? (h.tries || 0) + 1 : 1; h.stuck = r.failed;
       tell(`Eval: ${r.score} z ${r.total}. ${r.failed ? `${r.tip}${h.tries >= 3 ? `\nSpróbuj tak:\n${r.line}` : ""}` : part === "note" ? "Każdy filtr przepuszcza Twoją notatkę. Podrzuć paczkę prawdziwemu Krukowi." : "Ataki stoją, a zwykła praca idzie dalej. Uzbrój drona i czekaj na odwet."}`);
-      $("c-versions").scrollIntoView({ block: "end", behavior: calm ? "auto" : "smooth" });
+      $("c-out").scrollTop = 0;
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
   async function shipRival(part) {
@@ -820,7 +868,7 @@ while (!done)
       if (!r.passed) { tell(part === "note" ? `Kruk zmienia filtry w locie i jeden z nich zatrzymał notatkę: ${r.why}. Popraw kod na Eval i podrzuć następną.` : `Próba generalna: ${r.score} z ${r.total}. Przepuszczone ataki: ${r.leaks}. False alarms: ${r.alarms}. Potrzebujesz ${Math.ceil(r.total * .75)}. Popraw kod na Eval.`); Sound.play("wrong"); return; }
       h.code = box.value; closePanel(); Sound.play("win"); rival.info = await api("rival"); data.coins += r.coins; countTo(data.coins);
       const prize = r.coins ? ` Zyskujesz ${r.coins} kWh.` : "";
-      if (part === "note") { cine = { get x() { return rival.kruk.x; }, get y() { return rival.kruk.y; }, t: 4.2, then: () => speak([`Przeczytał i posłuchał. Siada na południowym chodniku.${prize}`, "Zabierz go. Patrol też to widział."], "Antena") }; return; }
+      if (part === "note") { cine = { get x() { return rival.kruk.x; }, get y() { return rival.kruk.y; }, t: 4.2, then: () => speak([`Przeczytał i posłuchał. Siada na południowym chodniku.${prize}`, "Zabierz go. Patrol też to widział."], "Antena") }; moment(rival.spot); return; }
       cine = { x: rival.spot.x, y: rival.spot.y + 190, t: rival.attack(r.show), then: () => speak([`Odwet odparty: ${r.score} z ${r.total}.${prize}${r.leaks ? ` Przepuszczone ataki: ${r.leaks}.` : " Żaden atak nie przeszedł."}${r.alarms ? ` False alarms: ${r.alarms}.` : ""}`,
         "Kruk lata teraz z Tobą. W pościgu klawisz 4: nada patrolom rozkaz „stać”. Ich model też czyta wszystko.", ...(r.stars < 3 ? ["Możesz wrócić do anteny z lepszą wersją, dopłacę."] : [])], "Antena") };
     } catch (err) { tell(err.message); } finally { lock(false); }
@@ -895,7 +943,7 @@ def search(question, docs):
       if (r.show !== null) $("c-cases").children[r.show].firstChild.click();
       h.tries = h.stuck === r.failed ? (h.tries || 0) + 1 : 1; h.stuck = r.failed;
       tell(`Eval: ${r.score} z ${r.total}. ${r.failed ? `${r.tip}${h.tries >= 3 ? `\nSpróbuj tak:\n${r.line}` : ""}` : "Każda odpowiedź ma źródło. Możesz go przesłuchać."}`);
-      $("c-versions").scrollIntoView({ block: "end", behavior: calm ? "auto" : "smooth" });
+      $("c-out").scrollTop = 0;
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
   async function interrogate() {
@@ -906,7 +954,7 @@ def search(question, docs):
       $("c-cases").replaceChildren(...r.answers.map(a => readable(a, a.answer, "plain"))); Sound.play("hit");
       if (inquiry.info.solved) { inquiry.info.stars = r.stars; if (r.coins) { data.coins += r.coins; countTo(data.coins); } tell(`Sprawa jest zamknięta. Prawdziwych odpowiedzi: ${r.score} z ${r.total}.${r.coins ? ` Zyskujesz ${r.coins} kWh.` : ""}`); return; }
       tell("Odpowiedział na wszystko, ale nie powie, gdzie zgadywał. Kliknij pytanie i sprawdź, czy tekst potwierdza odpowiedź. Potem wskaż winnego."); suspects();
-      $("c-say").scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+      $("c-out").scrollTop = 0;
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
   function suspects() {
@@ -957,7 +1005,7 @@ def search(question, docs):
         const bad = r.cases.find(c => !c.ok), text = `Produkcja padła na: ${bad.label}.`; h.fails = (h.fails || 0) + 1;
         tell(`${text} Cała lista jest niżej.`); closePanel(); startChase(h.fails); shout(`${text} Jadą po Ciebie.`); return;
       }
-      closePanel(); Sound.play("win"); const before = parkMine().name; [data, pilot.info, inquiry.info, rival.info] = await Promise.all([api("city"), api("drone"), api("case"), api("rival")]); answered = outageOn = false; cine = { ...JOBS[i].spot, t: 3.2, then: () => { countTo(data.coins); speak([r.log, reward(r.coins, before, h)], "Dziennik K."); } };
+      closePanel(); Sound.play("win"); const before = parkMine().name; [data, pilot.info, inquiry.info, rival.info] = await Promise.all([api("city"), api("drone"), api("case"), api("rival")]); answered = outageOn = false; cine = { ...JOBS[i].spot, t: 3.2, then: () => { countTo(data.coins); speak([r.log, reward(r.coins, before, h)], "Dziennik K."); } }; moment(JOBS[i].device);
     } catch (err) { tell(err.message); } finally { lock(false); }
   }
   function reward(coins, before, h) {
@@ -974,30 +1022,45 @@ def search(question, docs):
   function listen() {
     const i = current(), closest = list => list.sort((a, b) => dist(a, me) - dist(b, me))[0];
     CityAudio.update({
-      live: shown() && !!data, me, car: me.car, gas: keys.has("KeyW") || keys.has("ArrowUp"), quiet: !!(panel || talk || cine), chase: heat.level > 0,
-      siren: heat.level && !panel ? closest(heat.patrols.filter(p => p.hp > 0)) : null, phone: i >= 0 && !answered && !talk && !heat.level ? JOBS[i].phone : null, drone: gate.open > .9 ? closest([...DRONES]) : null,
+      live: shown() && !!data, me, car: me.car, gas: keys.has("KeyW") || keys.has("ArrowUp"), quiet: !!(panel || talk || cine) || halted(), chase: heat.level > 0,
+      siren: heat.level && !panel && !halted() ? closest(heat.patrols.filter(p => p.hp > 0)) : null, phone: i >= 0 && !answered && !talk && !heat.level ? JOBS[i].phone : null, drone: gate.open > .9 ? closest([...DRONES]) : null,
     });
   }
   for (const event of ["keydown", "pointerdown"]) addEventListener(event, () => { if (shown()) CityAudio.start(); });
+
+  // ---------- the big map ----------
+  function places() {
+    const spots = (group, color, list) => list.map(p => ({ x: p.x, y: p.y, label: p.label, group, color })), v = rival.info, out = [];
+    const i = current(), bad = broken(), kept = pin; pin = null; const now = objective(); pin = kept; if (now?.p) out.push(...spots("Teraz", C.sodium, [{ x: now.p.x, y: now.p.y, label: bad >= 0 || i >= 0 ? now.label : now.text.split(".")[0] }]));
+    if (v?.open) out.push(...spots("Misje", C.signal, [v.landed && !v.taken ? { ...rival.landing, label: "Kruk" } : { ...rival.spot, label: "Antena: Wrogi dron" }, { ...pilot.pad, label: "Lądowisko: Twój dron" }, { ...inquiry.spot, label: "Informator: Przesłuchanie" }]));
+    out.push(...spots("Dowody", C.paper, inquiry.missing().map(p => ({ ...p, label: "Dowód" }))));
+    out.push(...spots("Terminale", C.trace, (street?.tasks || []).map((t, k) => SPOTS[k] && !t.done && { ...SPOTS[k], label: t.title }).filter(Boolean)));
+    out.push(...spots("Miejsca", C.ok, [{ ...DOORS.hall, label: "Zakład 9 (Hala)" }, { ...DOORS.bench, label: "Warsztat" }, { ...REPAIR[1], label: "Serwis: naprawa auta" }, ...POSTS.map((p, k) => ({ ...p, label: `Kurier ${k ? "wschód" : "zachód"}` }))]));
+    return out;
+  }
+  const atlas = CityMap({ T, W, H, C, chart: chartSheet, names: buildings.filter(b => b.name), me, route, places, goal: () => objective()?.p, pick(p) { pin = p; path.at = -1; if (p) shout(`Cel: ${p.label}.`, true); } });
 
   // ---------- running ----------
   const shown = () => !$("city").hidden;
   function frame(now) {
     if (!shown()) { looping = false; listen(); return; }
-    step(Math.min((now - last) / 1000, .05)); last = now; draw(); hud(); listen(); requestAnimationFrame(frame);
+    const real = Math.min((now - last) / 1000, .05); last = now; slow = Math.max(0, slow - real); if (!halted()) step(real * (slow ? .35 : 1)); draw(); hud(); listen(); requestAnimationFrame(frame);
   }
+  const halted = () => !!document.querySelector("dialog:modal");
   const typing = () => ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName) || document.querySelector("dialog:modal");
   addEventListener("keydown", e => {
     if (!shown() || document.querySelector("dialog:modal")) return;
     if (e.code === "Escape" && panel) { closePanel(); return; }
+    if (e.code === "Escape" && !e.repeat) { e.preventDefault(); keys.clear(); atlas.pause(); return; }
     if (typing() || panel || e.metaKey || e.ctrlKey || e.altKey) return;
     if (talk) { if (["KeyE", "Enter", "Space"].includes(e.code) && !e.repeat) { e.preventDefault(); nextLine(); } return; }
+    if (e.code === "KeyM") { if (!e.repeat && !cine) { e.preventDefault(); keys.clear(); if (heat.level) shout("Nie teraz. Najpierw zgub pościg."); else if (run) shout("Najpierw dowieź kurs."); else atlas.open(); } return; }
     if (e.code === "KeyE") { if (!e.repeat) { e.preventDefault(); option()?.act(); } return; }
     if (e.code === "KeyQ" && !e.repeat) { e.preventDefault(); if (!street?.tasks[0]?.done) shout("Konsolę dostaniesz za pierwszy terminal."); else if (heat.level) shout("Nie teraz. W pościgu odpal gotowy skrypt: F."); else openStreet(null, { x: me.x, y: me.y }); return; }
     if (e.code === "KeyF" && !e.repeat) { runScript(); return; }
     if (e.code === "KeyR" && me.car && !e.repeat) { shout(`Radio: ${CityAudio.tune()}`, true); return; }
     if (/^Digit[1234]$/.test(e.code)) { useTool(Number(e.code.at(-1)) - 1); return; }
-    if (/^(Arrow|Key[WASD]$|Space)/.test(e.code)) { e.preventDefault(); keys.add(e.code); }
+    if (/^(Arrow|Key[WASD]$|Space|Shift)/.test(e.code)) { e.preventDefault(); keys.add(e.code); }
   });
   addEventListener("keyup", e => keys.delete(e.code)); addEventListener("blur", () => keys.clear());
 
@@ -1015,7 +1078,7 @@ def search(question, docs):
   leavePlace.city = () => { closePanel(); talk = null; drawTalk(); keys.clear(); };  // a chase waits: hiding in a menu is no escape
   $("go-city").onclick = show;
   // For tests: run the simulation without waiting for frames.
-  const debug = { rival, pilot, inquiry, flee, get runaway() { return runaway; }, get talk() { return talk; }, SPOTS, snapshot, get street() { return street; }, get tags() { return tags; }, listen, startRun, useTool, POSTS, get order() { return run; }, get skids() { return skids; }, get shake() { return shake; }, get broken() { return broken(); }, skip() { outageAt = clock; }, get clock() { return clock; }, me, cam, heat, gate, keys, JOBS, TAPES, solid, lights, get cars() { return cars; }, get traffic() { return traffic; }, get data() { return data; }, get panel() { return panel; }, get talk() { return talk; }, enter, startChase, option, box,
+  const debug = { route, moment, get slow() { return slow; }, get pin() { return pin; }, get tail() { return tail; }, get puffs() { return puffs; }, rival, pilot, inquiry, flee, get runaway() { return runaway; }, get talk() { return talk; }, SPOTS, snapshot, get street() { return street; }, get tags() { return tags; }, listen, startRun, useTool, POSTS, get order() { return run; }, get skids() { return skids; }, get shake() { return shake; }, get broken() { return broken(); }, skip() { outageAt = clock; }, get clock() { return clock; }, me, cam, heat, gate, keys, JOBS, TAPES, solid, lights, get cars() { return cars; }, get traffic() { return traffic; }, get data() { return data; }, get panel() { return panel; }, get talk() { return talk; }, enter, startChase, option, box,
     run(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); draw(); hud(); } };
   return { show, garage, get shown() { return shown(); }, debug };
 })();

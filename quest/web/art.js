@@ -273,10 +273,10 @@ const CityArt = ({ g, T, W, H, tile, cam, buildings, lamps, hash, sign, calm }) 
   // ---------- over the picture ----------
   /** Rain in front of the camera, darker corners, film grain, and the siren's colour at the edges. */
   function finish(wind, alarm) {
-    const { dpr, w, h } = view; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const { dpr, w, h } = view, storm = 1 + Math.min(1, Math.hypot(wind.x, wind.y) / 570) * .9; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!calm) for (const [count, len, speed, a, thick] of [[70, 20, 800, .16, 1], [26, 46, 1500, .15, 1.8]]) {
       const lean = -3 - wind.x * .02 * len / 20, fall = len - wind.y * .012 * len / 20; g.strokeStyle = `rgba(185,210,220,${a})`; g.lineWidth = thick; g.beginPath();
-      for (let i = 0; i < count; i++) { const x = ((hash(i + len) * w * 1.3 - clock * (90 + wind.x * .5)) % w + w) % w, y = ((hash(i + 200 + len) * h + clock * (speed * (1 + .3 * hash(i + 7)) - wind.y * .5)) % h + h) % h; g.moveTo(x, y); g.lineTo(x + lean, y + fall); } g.stroke();
+      for (let i = 0; i < count * storm; i++) { const x = ((hash(i + len) * w * 1.3 - clock * (90 + wind.x * .5)) % w + w) % w, y = ((hash(i + 200 + len) * h + clock * (speed * (1 + .3 * hash(i + 7)) - wind.y * .5)) % h + h) % h; g.moveTo(x, y); g.lineTo(x + lean, y + fall); } g.stroke();
     }
     const corner = (key, color, a) => { g.globalAlpha = a; g.drawImage(once(key, () => sheet(320, 200, q => { q.scale(1, .625); const p = q.createRadialGradient(160, 160, 90, 160, 160, 218); p.addColorStop(0, `rgba(${color},0)`); p.addColorStop(1, `rgba(${color},1)`); q.fillStyle = p; q.fillRect(0, 0, 320, 320); })), 0, 0, w, h); g.globalAlpha = 1; };
     corner("dusk", "2,5,10", .42); if (alarm) corner(calm || Math.floor(clock * 3.5) % 2 ? "red" : "blue", calm || Math.floor(clock * 3.5) % 2 ? "255,60,45" : "60,130,255", .16);
@@ -284,5 +284,5 @@ const CityArt = ({ g, T, W, H, tile, cam, buildings, lamps, hash, sign, calm }) 
     for (let x = -hash(shift) * 180; x < w; x += 180) for (let y = -hash(shift + 9) * 180; y < h; y += 180) g.drawImage(grain, x, y);
   }
 
-  return { begin, puddles, shade, glow, lift, box, drawBuilding, drawTall, drawCar, shine, drawPerson, finish, sheet };
+  return { PUDDLES, begin, puddles, shade, glow, lift, box, drawBuilding, drawTall, drawCar, shine, drawPerson, finish, sheet };
 };

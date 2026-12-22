@@ -103,6 +103,12 @@ def test_every_hack_and_cassette_has_a_place_on_the_map():
     assert tapes.count("[") == city.CASSETTES
 
 
+def test_the_page_loads_every_script_it_has():
+    page = (ROOT / "quest/web/index.html").read_text()
+    for script in (ROOT / "quest/web").glob("*.js"):
+        assert f'src="/{script.name}"' in page, script.name
+
+
 def test_page_waits_for_the_answer_and_not_for_the_condition():
     """`await a ? f() : g()` hands over a promise. That is how the hint button once broke."""
     for script in (ROOT / "quest/web").glob("*.js"):
