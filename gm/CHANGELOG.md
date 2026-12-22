@@ -1,5 +1,11 @@
 # Patch notes
 
+## v2.1 — Incydenty
+- Naprawione maszyny nie są naprawione na zawsze. Trzy dni po naprawie maszyna bez zaliczonego trybu awaryjnego sama staje. Na pasku ma czerwoną przerywaną ramkę, a gra otwiera ją na start.
+- Stojąca maszyna nie daje energii, dopóki nie naprawisz jej w trybie awaryjnym: z pamięci, bez podpowiedzi, na czas. Tak wraca umiejętność sprzed kilku dni, zanim zdąży wyparować.
+- Zegar liczy się od dnia pierwszej naprawy. Maszyny naprawione przed tą wersją zaczynają liczyć od dziś.
+- Nowych poziomów tej nocy nie ma. Na hali czeka 11 nieruszonych maszyn, to wystarczy na kilka zmian.
+
 ## v2.0 — Zakład 9
 - Nowy świat: nocna zmiana w podziemnym zakładzie danych. Za każdą naprawę odzyskujesz wpis z dziennika poprzedniego operatora.
 - Cofanie czasu. Przewijasz przebieg i widzisz, którą linię Python wykonał i co było w zmiennych. Po porażce gra sama zatrzymuje się na chwili błędu.

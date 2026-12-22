@@ -108,8 +108,8 @@ function drawTop() {
   $("line").replaceChildren(...world.levels.map((lv, i) => {
     const b = document.createElement("button");
     b.innerHTML = `${i + 1}<small>${lv.stars ? pips(lv.stars) : ""}</small>`;
-    b.title = !lv.open ? "Napraw najpierw poprzednią maszynę" : lv.hard ? `${lv.title} (tryb awaryjny zaliczony)` : lv.title;
-    b.disabled = !lv.open; b.className = (level && lv.id === level.id ? "now" : "") + (lv.hard ? " hard" : "");
+    b.title = !lv.open ? "Napraw najpierw poprzednią maszynę" : lv.incident ? `${lv.title} (incydent: stoi, aż naprawisz ją w trybie awaryjnym)` : lv.hard ? `${lv.title} (tryb awaryjny zaliczony)` : lv.title;
+    b.disabled = !lv.open; b.className = (level && lv.id === level.id ? "now" : "") + (lv.hard ? " hard" : "") + (lv.incident ? " incident" : "");
     b.onclick = () => { if (!busy) open(lv.id); };
     return b;
   }));
@@ -132,7 +132,8 @@ async function open(id) {
   $("hint").textContent = "Podpowiedź"; $("printed").hidden = true; $("hard").hidden = !level.stars;
   drawTop(); Factory.show(level.bins, []);
   $("run").classList.toggle("call", !level.runs);
-  say(level.stars ? `Maszyna działa. ${level.hard ? "Tryb awaryjny też za Tobą." : "Spróbuj trybu awaryjnego: ten sam problem, bez pomocy i na czas."}` : "Uruchom maszynę i zobacz, co robi źle.");
+  if (level.incident) say("Incydent. Ta maszyna znowu stanęła. Nie daje energii, dopóki nie naprawisz jej w trybie awaryjnym. Z pamięci.", "bad");
+  else say(level.stars ? `Maszyna działa. ${level.hard ? "Tryb awaryjny też za Tobą." : "Spróbuj trybu awaryjnego: ten sam problem, bez pomocy i na czas."}` : "Uruchom maszynę i zobacz, co robi źle.");
   const { events } = await api("preview", { level: id });
   if (level.id === id && !busy) { waiting = events; Factory.show(level.bins, events); }
 }
@@ -256,8 +257,8 @@ $("shop-close").onclick = () => $("shop").close();
 (async () => {
   try {
     world = await api("state");
-    const todo = world.levels.find(l => l.open && !l.stars) || world.levels.at(-1);
+    const todo = world.levels.find(l => l.incident) || world.levels.find(l => l.open && !l.stars) || world.levels.at(-1);
     await open(todo.id);
-    if (world.earned > 0) say(`Gdy Cię nie było, hala wyprodukowała ${world.earned} kWh.`, "good");
+    if (world.earned > 0 && !world.incident) say(`Gdy Cię nie było, hala wyprodukowała ${world.earned} kWh.`, "good");
   } catch (err) { say(err.message, "bad"); }
 })();

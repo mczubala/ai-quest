@@ -21,7 +21,7 @@ The game opens in your browser at `http://localhost:8421`. Keep the terminal win
 3. After a mistake, time rewinds to the line that decided it. Drag the timeline or use the arrow keys to step through your code and see every variable.
 4. Press **Uruchom** again. Each fixed machine recovers a diary entry left by the previous operator and produces energy, even while you are away. Spend it on switching on more of the plant.
 
-Fixed machines unlock **Tryb awaryjny** (emergency mode): the fault comes back, and you have 90 seconds, one attempt and no help.
+Fixed machines unlock **Tryb awaryjny** (emergency mode): the fault comes back, and you have 90 seconds, one attempt and no help. Three days after a fix, a machine you never fixed in emergency mode breaks down on its own (an incident): it produces no energy until you fix it from memory.
 
 Each level teaches one new thing and needs one to three changed lines. The first twelve go from `return` and `elif` to a model threshold, RAG retrieval, retries, prompt injection and `asyncio.gather`. Each is rated out of three: fix it, fix it without looking at the solution, fix it in few lines.
 

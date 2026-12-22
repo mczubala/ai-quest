@@ -4,6 +4,7 @@ import http.client
 import json
 import threading
 import time
+from datetime import date, timedelta
 from http.server import ThreadingHTTPServer
 
 import pytest
@@ -88,6 +89,31 @@ def test_emergency_mode_pays_once_and_never_leaves_debt():
     saved.store()
     assert game.play_hard(FIRST, LEVELS[FIRST].code)["coins"] == -10
     assert Game.load().levels[FIRST].code == LEVELS[FIRST].solution
+
+
+def test_old_fix_breaks_down_until_emergency_mode():
+    game.play(FIRST, LEVELS[FIRST].solution)
+    assert game.view()["incident"] is None
+    saved = Game.load()
+    saved.levels[FIRST].fixed_on = (date.today() - timedelta(days=game.INCIDENT_DAYS)).isoformat()
+    saved.store()
+    seen = game.view()
+    assert seen["incident"] == FIRST and seen["per_hour"] == 0
+    assert next(lv for lv in seen["levels"] if lv["id"] == FIRST)["incident"]
+    assert not game.play_hard(FIRST, LEVELS[FIRST].code)["passed"]
+    assert game.view()["incident"] == FIRST
+    game.play_hard(FIRST, LEVELS[FIRST].solution)
+    seen = game.view()
+    assert seen["incident"] is None and seen["per_hour"] == 4 * game.COINS_PER_STAR_HOUR
+
+
+def test_saves_from_before_incidents_start_the_clock_today():
+    game.play(FIRST, LEVELS[FIRST].solution)
+    saved = Game.load()
+    saved.levels[FIRST].fixed_on = ""
+    saved.store()
+    assert game.view()["incident"] is None
+    assert Game.load().levels[FIRST].fixed_on == date.today().isoformat()
 
 
 def test_shop_needs_coins():

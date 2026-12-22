@@ -15,6 +15,7 @@ OFFLINE_CAP_HOURS = 8
 SHOP_BONUS = 0.25
 HARD_PRIZE = 300
 HARD_PENALTY = 25
+INCIDENT_DAYS = 3  # a machine fixed this long ago, never fixed in emergency mode, breaks down again
 SHOP = {"lamps": ("Oświetlenie hali", 150), "fan": ("Wentylacja", 400), "tapes": ("Ściana taśm", 800),
         "cat": ("Miska dla kota", 1500), "radio": ("Nasłuch radiowy", 3000), "reactor": ("To pod podłogą", 6000)}
 
@@ -30,6 +31,7 @@ class LevelSave:
     stars: int = 0
     peeked: bool = False
     hard: bool = False  # also fixed in emergency mode
+    fixed_on: str = ""  # ISO date of the first win
 
 
 @dataclass
@@ -54,9 +56,17 @@ class Game:
         tmp.write_text(json.dumps(asdict(self), indent=2, ensure_ascii=False))
         tmp.replace(SAVE)
 
+    def incident(self, today: date | None = None) -> str | None:
+        """The oldest fix that broke down again. It stays broken until it is fixed in emergency mode."""
+        today = today or date.today()
+        due = [(s.fixed_on, k) for k, s in self.levels.items()
+               if s.stars and not s.hard and s.fixed_on and (today - date.fromisoformat(s.fixed_on)).days >= INCIDENT_DAYS]
+        return min(due)[1] if due else None
+
     @property
     def per_hour(self) -> float:
-        stars = sum(s.stars + s.hard for s in self.levels.values())
+        broken = self.incident()
+        stars = sum(s.stars + s.hard for k, s in self.levels.items() if k != broken)
         return stars * COINS_PER_STAR_HOUR * (1 + SHOP_BONUS * len(self.shop))
 
     def collect(self) -> float:
@@ -83,18 +93,25 @@ def _open_level(game: Game, levels: dict[str, Level], level_id: str) -> tuple[Le
 
 def view() -> dict:
     game, levels = Game.load(), load_levels()
+    for saved in game.levels.values():  # saves from before incidents start their clock today
+        if saved.stars and not saved.fixed_on:
+            saved.fixed_on = date.today().isoformat()
     earned = game.collect()
     game.store()
     unlocked = game.unlocked(levels)
+    incident = game.incident()
+    incident = incident if incident in levels else None
     return {
-        "coins": int(game.coins), "per_hour": round(game.per_hour), "earned": int(earned),
+        "coins": int(game.coins), "per_hour": round(game.per_hour), "earned": int(earned), "incident": incident,
         "shop": [{"id": k, "name": n, "price": p, "owned": k in game.shop} for k, (n, p) in SHOP.items()],
-        "levels": [_level_view(lv, game.levels.get(lv.id, LevelSave()), lv.id in unlocked) for lv in levels.values()],
+        "levels": [_level_view(lv, game.levels.get(lv.id, LevelSave()), lv.id in unlocked, lv.id == incident)
+                   for lv in levels.values()],
     }
 
 
-def _level_view(lv: Level, saved: LevelSave, is_open: bool) -> dict:
-    base = {"id": lv.id, "title": lv.title, "learned": lv.learned, "stars": saved.stars, "hard": saved.hard, "open": is_open}
+def _level_view(lv: Level, saved: LevelSave, is_open: bool, incident: bool = False) -> dict:
+    base = {"id": lv.id, "title": lv.title, "learned": lv.learned, "stars": saved.stars, "hard": saved.hard,
+            "open": is_open, "incident": incident}
     if not is_open:
         return base
     return base | {"goal": lv.goal, "fail_tip": lv.fail_tip, "hint": lv.hint, "lesson": lv.lesson, "example": lv.example,
@@ -120,6 +137,8 @@ def play(level_id: str, code: str) -> dict:
         game.play_days.append(today)
     report["stars"] = [report["passed"], report["passed"] and not saved.peeked, report["passed"] and code_lines(code) <= level.par]
     report["first_win"] = report["passed"] and not saved.stars
+    if report["passed"] and not saved.fixed_on:
+        saved.fixed_on = today
     gained = max(sum(report["stars"]) - saved.stars, 0)
     saved.stars += gained
     game.coins += gained * COINS_PER_STAR

@@ -16,6 +16,7 @@ h1{font-size:30px;white-space:nowrap}
 #line button{width:42px;height:42px;flex:none;padding:0;font:700 19px/1 var(--sign);display:grid;place-content:center;justify-items:center;gap:3px;background:transparent}
 #line button small{font:9px/1 var(--ui);letter-spacing:1px;color:var(--sodium);min-height:9px}
 #line button.hard{border-color:var(--signal)}
+#line button.incident{border:2px dashed var(--signal);color:var(--signal)}
 #line button.now{background:var(--sodium);color:var(--soot)}
 #line button.now small{color:var(--soot)}
 .energy{white-space:nowrap;font-variant-numeric:tabular-nums}
